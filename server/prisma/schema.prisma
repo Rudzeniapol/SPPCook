@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum NotificationType {
+  REVIEW_ADDED
+  RECIPE_FAVORITED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  recipes       Recipe[]
+  favorites     Favorite[]
+  reviews       Review[]
+  notifications Notification[] @relation("NotificationRecipient")
+  actedIn       Notification[] @relation("NotificationActor")
+
+  @@map("users")
+}
+
+model Category {
+  id      String   @id @default(uuid())
+  name    String   @unique
+  slug    String   @unique
+  recipes Recipe[]
+
+  @@map("categories")
+}
+
+model Tag {
+  id      String   @id @default(uuid())
+  name    String   @unique
+  slug    String   @unique
+  recipes Recipe[] @relation("RecipeTags")
+
+  @@map("tags")
+}
+
+model Recipe {
+  id             String     @id @default(uuid())
+  title          String
+  description    String
+  cookingMinutes Int
+  servings       Int
+  difficulty     Difficulty @default(EASY)
+  imageUrl       String?
+  isPublished    Boolean    @default(true)
+  // Денормализованный рейтинг: пересчитывается при изменении отзывов,
+  // позволяет сортировать и фильтровать на стороне БД без агрегатов.
+  ratingAvg      Float      @default(0)
+  ratingCount    Int        @default(0)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  ingredients   RecipeIngredient[]
+  steps         Step[]
+  tags          Tag[]              @relation("RecipeTags")
+  favorites     Favorite[]
+  reviews       Review[]
+  notifications Notification[]
+
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([createdAt])
+  @@index([ratingAvg])
+  @@map("recipes")
+}
+
+model RecipeIngredient {
+  id       String  @id @default(uuid())
+  name     String
+  amount   String?
+  unit     String?
+  position Int     @default(0)
+
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@index([name])
+  @@map("recipe_ingredients")
+}
+
+model Step {
+  id       String @id @default(uuid())
+  position Int
+  text     String
+
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@map("steps")
+}
+
+model Favorite {
+  userId    String
+  recipeId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, recipeId])
+  @@index([recipeId])
+  @@map("favorites")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+  @@index([recipeId])
+  @@map("reviews")
+}
+
+/// Уведомление пользователю. Хранится в БД, чтобы история переживала
+/// перезагрузку страницы и отключение сокета; доставляется по WebSocket.
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  title     String
+  body      String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  /// Получатель уведомления.
+  userId String
+  user   User   @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Кто вызвал событие (может быть удалён — тогда null).
+  actorId String?
+  actor   User?   @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  /// Рецепт, к которому относится событие.
+  recipeId String?
+  recipe   Recipe? @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}

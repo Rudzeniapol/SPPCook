@@ -1,0 +1,45 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api/client';
+import type { SearchParams } from '../api/types';
+import { Pagination } from '../components/Common';
+import { RecipeGrid } from '../components/RecipeGrid';
+import { useAuth } from '../context/useAuth';
+import { useRecipeList } from '../hooks/useRecipeList';
+
+export function MyRecipesPage() {
+  const { user } = useAuth();
+  const [page, setPage] = useState(1);
+  const params = useMemo<SearchParams>(
+    () => ({ authorId: user?.id, page, limit: 12, sort: 'newest' }),
+    [user?.id, page],
+  );
+  const { data, loading, error, toggleFavorite } = useRecipeList(
+    api.searchRecipes,
+    params,
+    Boolean(user?.id),
+  );
+
+  return (
+    <section>
+      <div className="section-head">
+        <h1>Мои рецепты</h1>
+        <Link to="/recipes/new" className="btn btn--primary">
+          + Добавить рецепт
+        </Link>
+      </div>
+
+      <RecipeGrid
+        items={data?.items}
+        loading={loading}
+        error={error}
+        canFavorite
+        onToggleFavorite={toggleFavorite}
+        emptyTitle="Вы ещё не публиковали рецепты"
+        emptyHint="Нажмите «Добавить рецепт» и поделитесь первым."
+      />
+
+      <Pagination page={data?.page ?? 1} totalPages={data?.totalPages ?? 1} onChange={setPage} />
+    </section>
+  );
+}

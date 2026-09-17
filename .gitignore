@@ -1,0 +1,23 @@
+# Зависимости
+node_modules/
+
+# Сборка
+dist/
+build/
+
+# Окружение
+.env
+.env.local
+*.local
+
+# Загруженные пользователями файлы
+server/uploads/
+server/uploads-test/
+
+# Логи и служебное
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+coverage/

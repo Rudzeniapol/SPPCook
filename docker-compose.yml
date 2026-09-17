@@ -1,0 +1,58 @@
+# По умолчанию поднимается только база (режим разработки: server и client
+# запускаются локально через npm run dev).
+# Полностью в контейнерах: docker compose --profile full up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: recipehub-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: recipehub
+      POSTGRES_PASSWORD: recipehub
+      POSTGRES_DB: recipehub
+    ports:
+      - "5440:5432"
+    volumes:
+      - recipehub-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recipehub -d recipehub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./server
+    container_name: recipehub-api
+    profiles: ["full"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://recipehub:recipehub@db:5432/recipehub?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      JWT_EXPIRES_IN: 7d
+      PORT: 4000
+      CLIENT_ORIGIN: http://localhost:8080
+      UPLOAD_DIR: uploads
+      # Сторонний сервис пищевой ценности: работает без ключа и регистрации.
+      NUTRITION_ENABLED: "true"
+      OPENFOODFACTS_URL: https://world.openfoodfacts.org
+    volumes:
+      - recipehub-uploads:/app/uploads
+    ports:
+      - "4000:4000"
+
+  web:
+    build: ./client
+    container_name: recipehub-web
+    profiles: ["full"]
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  recipehub-pgdata:
+  recipehub-uploads:
