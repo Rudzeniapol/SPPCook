@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Difficulty } from '../api/types';
+import { Icon } from './Icon';
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   EASY: 'Легко',
@@ -28,7 +29,8 @@ export function Spinner({ label = 'Загрузка…' }: { label?: string }) {
 export function ErrorBox({ message }: { message: string }) {
   return (
     <div className="alert alert--error" role="alert">
-      {message}
+      <Icon name="alert" size={20} />
+      <span>{message}</span>
     </div>
   );
 }
@@ -41,6 +43,8 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
     </div>
   );
 }
+
+const STAR_SIZES = { sm: 15, md: 18, lg: 26 };
 
 export function StarRating({
   value,
@@ -57,7 +61,7 @@ export function StarRating({
       <span className={`stars stars--${size}`} title={value ? `${value} из 5` : 'Нет оценок'}>
         {stars.map((star) => (
           <span key={star} className={star <= Math.round(value) ? 'star star--on' : 'star'}>
-            ★
+            <Icon name="star" size={STAR_SIZES[size]} />
           </span>
         ))}
       </span>
@@ -73,7 +77,7 @@ export function StarRating({
           onClick={() => onChange(star)}
           aria-label={`Оценка ${star} из 5`}
         >
-          ★
+          <Icon name="star" size={STAR_SIZES[size]} />
         </button>
       ))}
     </span>
@@ -93,13 +97,15 @@ export function Pagination({
   return (
     <nav className="pagination" aria-label="Постраничная навигация">
       <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        ← Назад
+        <Icon name="arrow-left" size={18} />
+        Назад
       </button>
       <span>
         Страница {page} из {totalPages}
       </span>
       <button type="button" disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
-        Вперёд →
+        Вперёд
+        <Icon name="arrow-right" size={18} />
       </button>
     </nav>
   );

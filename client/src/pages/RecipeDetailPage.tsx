@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import type { Recipe, Review } from '../api/types';
 import { DIFFICULTY_LABELS, ErrorBox, plural, Spinner, StarRating } from '../components/Common';
+import { Icon } from '../components/Icon';
 import { NutritionPanel } from '../components/NutritionPanel';
 import { useAuth } from '../context/useAuth';
 
@@ -103,7 +104,7 @@ export function RecipeDetailPage() {
   return (
     <article className="detail">
       <Link to="/" className="back-link">
-        ← К каталогу
+        <Icon name="arrow-left" size={16} /> К каталогу
       </Link>
 
       <header className="detail__head">
@@ -123,7 +124,8 @@ export function RecipeDetailPage() {
               className={recipe.isFavorite ? 'btn btn--fav btn--fav-on' : 'btn btn--fav'}
               onClick={toggleFavorite}
             >
-              {recipe.isFavorite ? '♥ В избранном' : '♡ В избранное'} ({recipe.favoritesCount})
+              <Icon name="heart" size={18} filled={recipe.isFavorite} />
+              {recipe.isFavorite ? 'В избранном' : 'В избранное'} ({recipe.favoritesCount})
             </button>
           )}
           {recipe.isOwner && (

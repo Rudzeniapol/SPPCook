@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useNotifications } from '../context/useNotifications';
 import { plural } from './Common';
+import { Icon } from './Icon';
 
 function relativeTime(iso: string): string {
   const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
@@ -54,7 +55,7 @@ export function NotificationBell() {
         }
         title={connected ? 'Уведомления (онлайн)' : 'Уведомления (нет связи)'}
       >
-        <span aria-hidden="true">🔔</span>
+        <Icon name="bell" size={20} />
         {unreadCount > 0 && (
           <span className="bell__badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
         )}
@@ -110,7 +111,7 @@ export function NotificationBell() {
                     onClick={() => void remove(item.id)}
                     aria-label="Удалить уведомление"
                   >
-                    ×
+                    <Icon name="x" size={16} />
                   </button>
                 </li>
               ))}

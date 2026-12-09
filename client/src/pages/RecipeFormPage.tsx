@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import type { CategoryWithCount, Difficulty, RecipePayload } from '../api/types';
 import { ErrorBox, Spinner } from '../components/Common';
+import { Icon } from '../components/Icon';
 
 interface IngredientRow {
   name: string;
@@ -348,7 +349,7 @@ export function RecipeFormPage() {
                 disabled={ingredients.length === 1}
                 onClick={() => setIngredients((prev) => prev.filter((_, i) => i !== index))}
               >
-                ✕
+                <Icon name="x" size={18} />
               </button>
             </div>
           ))}
@@ -382,7 +383,7 @@ export function RecipeFormPage() {
                 disabled={steps.length === 1}
                 onClick={() => setSteps((prev) => prev.filter((_, i) => i !== index))}
               >
-                ✕
+                <Icon name="x" size={18} />
               </button>
             </div>
           ))}

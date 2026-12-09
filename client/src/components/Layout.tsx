@@ -1,10 +1,43 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { Icon, type IconName } from './Icon';
 import { NotificationBell } from './NotificationBell';
+import { ThemeToggle } from './ThemeToggle';
+
+interface BottomNavItem {
+  label: string;
+  icon: IconName;
+  to: string;
+  tile?: boolean;
+  isActive: (path: string) => boolean;
+}
+
+function buildBottomNav(loggedIn: boolean): BottomNavItem[] {
+  return [
+    { label: 'Каталог', icon: 'book', to: '/', isActive: (path) => path === '/' },
+    { label: 'Избранное', icon: 'heart', to: '/favorites', isActive: (path) => path === '/favorites' },
+    { label: 'Рецепт', icon: 'plus', to: '/recipes/new', tile: true, isActive: (path) => path === '/recipes/new' },
+    {
+      label: 'Мои',
+      icon: 'chef-hat',
+      to: '/my-recipes',
+      isActive: (path) => path === '/my-recipes' || /^\/recipes\/[^/]+\/edit$/.test(path),
+    },
+    loggedIn
+      ? { label: 'Профиль', icon: 'user', to: '/profile', isActive: (path) => path === '/profile' }
+      : {
+          label: 'Войти',
+          icon: 'log-in',
+          to: '/login',
+          isActive: (path) => path === '/login' || path === '/register',
+        },
+  ];
+}
 
 export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   function handleLogout() {
     logout();
@@ -16,7 +49,8 @@ export function Layout() {
       <header className="header">
         <div className="container header__inner">
           <Link to="/" className="logo">
-            <span aria-hidden="true">🍳</span> RecipeHub
+            <Icon name="logo" size={22} />
+            RecipeHub
           </Link>
 
           <nav className="nav">
@@ -28,17 +62,25 @@ export function Layout() {
           </nav>
 
           <div className="header__actions">
+            <ThemeToggle />
             {user ? (
               <>
                 <NotificationBell />
                 <Link to="/recipes/new" className="btn btn--primary">
-                  + Добавить рецепт
+                  <Icon name="plus" size={18} />
+                  Добавить рецепт
                 </Link>
                 <Link to="/profile" className="header__user">
                   {user.name}
                 </Link>
-                <button type="button" className="btn btn--ghost" onClick={handleLogout}>
-                  Выйти
+                <button
+                  type="button"
+                  className="ibtn hide-phone"
+                  onClick={handleLogout}
+                  aria-label="Выйти"
+                  title="Выйти"
+                >
+                  <Icon name="log-out" />
                 </button>
               </>
             ) : (
@@ -64,6 +106,29 @@ export function Layout() {
           RecipeHub — курсовой проект: веб-приложение для поиска и создания кулинарных рецептов
         </div>
       </footer>
+
+      <nav className="bottom-nav" aria-label="Разделы">
+        {buildBottomNav(Boolean(user)).map((item) => {
+          const active = item.isActive(pathname);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={active ? 'bottom-nav__item is-active' : 'bottom-nav__item'}
+              aria-current={active ? 'page' : undefined}
+            >
+              {item.tile ? (
+                <span className="bottom-nav__tile">
+                  <Icon name={item.icon} size={22} />
+                </span>
+              ) : (
+                <Icon name={item.icon} size={22} />
+              )}
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

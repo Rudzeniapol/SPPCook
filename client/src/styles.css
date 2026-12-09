@@ -217,6 +217,15 @@ h3 { margin: 0; font-size: 1.05rem; font-weight: 600; }
 }
 
 .bottom-nav { display: none; }
+.bottom-nav__tile {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  border-radius: var(--r);
+  background: var(--ember);
+  color: var(--on-ember);
+}
 
 .footer {
   border-top: 1px solid var(--hair);
@@ -410,7 +419,14 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
 .fav--on svg { fill: currentColor; }
 
 .stars { display: inline-flex; gap: 1px; color: var(--tick-off); }
-.stars svg { flex: none; }
+.stars svg { flex: none; display: block; }
+.star { display: inline-flex; }
+.card__meta span, .card__likes { display: inline-flex; align-items: center; gap: 4px; }
+.alert--error { display: flex; align-items: center; gap: var(--s2); }
+.alert--error svg { flex: none; color: var(--danger); }
+.pagination button { display: inline-flex; align-items: center; gap: var(--s2); }
+.btn--fav { gap: var(--s2); }
+.back-link { display: inline-flex; align-items: center; gap: 6px; }
 .stars--sm { font-size: 0.85rem; }
 .stars--md { font-size: 1.05rem; }
 .stars--lg { font-size: 1.6rem; }
