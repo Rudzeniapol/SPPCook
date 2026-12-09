@@ -1,5 +1,6 @@
 import type {
   AuthUser,
+  CategoryRef,
   CategoryWithCount,
   NotificationList,
   Paginated,
@@ -100,6 +101,8 @@ export const api = {
   me: () => request<Profile>('/auth/me'),
 
   categories: () => request<CategoryWithCount[]>('/categories'),
+  createCategory: (name: string) =>
+    request<CategoryRef>('/categories', { method: 'POST', body: JSON.stringify({ name }) }),
   tags: () => request<TagWithCount[]>('/tags'),
 
   searchRecipes: (params: SearchParams) =>

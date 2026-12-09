@@ -12,6 +12,8 @@ interface IngredientRow {
 
 const EMPTY_INGREDIENT: IngredientRow = { name: '', amount: '', unit: '' };
 
+const NEW_CATEGORY = '__new__';
+
 export function RecipeFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -33,6 +35,10 @@ export function RecipeFormPage() {
   const [ingredients, setIngredients] = useState<IngredientRow[]>([{ ...EMPTY_INGREDIENT }]);
   const [steps, setSteps] = useState<string[]>(['']);
   const [tagsInput, setTagsInput] = useState('');
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
 
   useEffect(() => {
     void api.categories().then(setCategories).catch(() => setCategories([]));
@@ -71,6 +77,40 @@ export function RecipeFormPage() {
 
   function updateIngredient(index: number, patch: Partial<IngredientRow>) {
     setIngredients((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  }
+
+  function closeNewCategory() {
+    setAddingCategory(false);
+    setNewCategoryName('');
+    setCategoryError(null);
+  }
+
+  async function createCategory() {
+    const name = newCategoryName.trim();
+    if (name.length < 2) {
+      setCategoryError('Название минимум 2 символа');
+      return;
+    }
+    setCreatingCategory(true);
+    setCategoryError(null);
+    try {
+      const created = await api.createCategory(name);
+      setCategories((prev) =>
+        [...prev, { ...created, recipesCount: 0 }].sort((a, b) => a.name.localeCompare(b.name, 'ru')),
+      );
+      setCategoryId(created.id);
+      closeNewCategory();
+    } catch (e) {
+      setCategoryError(
+        e instanceof ApiError && e.status === 409
+          ? 'Такая категория уже есть — выберите её в списке'
+          : e instanceof ApiError
+            ? e.fullMessage
+            : 'Не удалось создать категорию',
+      );
+    } finally {
+      setCreatingCategory(false);
+    }
   }
 
   async function handleUpload(file: File) {
@@ -197,16 +237,64 @@ export function RecipeFormPage() {
           </div>
           <div className="field">
             <label htmlFor="category">Категория</label>
-            <select id="category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <select
+              id="category"
+              value={addingCategory ? NEW_CATEGORY : categoryId}
+              onChange={(e) => {
+                if (e.target.value === NEW_CATEGORY) {
+                  setAddingCategory(true);
+                } else {
+                  closeNewCategory();
+                  setCategoryId(e.target.value);
+                }
+              }}
+            >
               <option value="">Без категории</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
+              <option value={NEW_CATEGORY}>+ Новая категория…</option>
             </select>
           </div>
         </div>
+
+        {addingCategory && (
+          <div className="field new-category">
+            <label htmlFor="new-category">Новая категория</label>
+            <div className="row">
+              <input
+                id="new-category"
+                autoFocus
+                maxLength={60}
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void createCategory();
+                  } else if (e.key === 'Escape') {
+                    closeNewCategory();
+                  }
+                }}
+                placeholder="Например: Выпечка"
+              />
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={creatingCategory}
+                onClick={() => void createCategory()}
+              >
+                {creatingCategory ? 'Создаём…' : 'Создать'}
+              </button>
+              <button type="button" className="btn btn--ghost" onClick={closeNewCategory}>
+                Отмена
+              </button>
+            </div>
+            {categoryError && <small className="field__error">{categoryError}</small>}
+          </div>
+        )}
 
         <div className="field">
           <label htmlFor="image">Фото блюда</label>

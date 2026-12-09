@@ -123,6 +123,9 @@ h3 { margin: 0; font-size: 1.05rem; }
 }
 .field { margin-bottom: 0.9rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .field label, .field__label { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.field__error { color: var(--danger); font-size: 0.82rem; }
+.new-category .row { flex-wrap: wrap; }
+.new-category .row input { flex: 1 1 180px; min-width: 0; }
 input, select, textarea {
   font: inherit;
   padding: 0.5rem 0.65rem;
