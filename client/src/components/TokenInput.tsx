@@ -8,9 +8,11 @@ interface TokenInputProps {
   onChange: (value: string[] | undefined) => void;
   placeholder: string;
   variant: 'inc' | 'exc';
+  max?: number;
+  inputLabel?: string;
 }
 
-export function TokenInput({ label, value, onChange, placeholder, variant }: TokenInputProps) {
+export function TokenInput({ label, value, onChange, placeholder, variant, max, inputLabel = 'Добавить продукт' }: TokenInputProps) {
   const labelId = useId();
   const [text, setText] = useState('');
   const list = value ?? [];
@@ -19,6 +21,7 @@ export function TokenInput({ label, value, onChange, placeholder, variant }: Tok
     const next = [...list];
     for (const part of parts) {
       const word = part.trim().toLowerCase();
+      if (max !== undefined && next.length >= max) break;
       if (word && !next.some((w) => w.toLowerCase() === word)) next.push(word);
     }
     if (next.length !== list.length) onChange(next);
@@ -57,6 +60,11 @@ export function TokenInput({ label, value, onChange, placeholder, variant }: Tok
   return (
     <div className="box" role="group" aria-labelledby={labelId}>
       <span id={labelId}>{label}</span>
+      {max !== undefined && (
+        <span className="box__count num" aria-live="polite">
+          {list.length} из {max}
+        </span>
+      )}
       <div className="toks">
         {list.map((w, i) => (
           <span key={w} className={variant === 'exc' ? 'tok tok--no' : 'tok'}>
@@ -69,8 +77,8 @@ export function TokenInput({ label, value, onChange, placeholder, variant }: Tok
         <input
           type="text"
           value={text}
-          placeholder={list.length ? 'ещё…' : placeholder}
-          aria-label="Добавить продукт"
+          placeholder={max !== undefined && list.length >= max ? `Максимум ${max}` : list.length ? 'ещё…' : placeholder}
+          aria-label={inputLabel}
           enterKeyHint="done"
           autoCapitalize="none"
           autoComplete="off"
