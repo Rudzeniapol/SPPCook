@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { ErrorBox } from '../components/Common';
 import { useAuth } from '../context/useAuth';
+import { messageOf } from '../lib/messageOf';
 
 type FieldIds = Record<string, string>;
 
@@ -32,7 +33,7 @@ function useAuthSubmit(ids: FieldIds) {
         const fields = e.details?.map((d) => d.path.split('.').pop() ?? '') ?? [];
         setInvalid(fields.length > 0 ? fields : e.status < 500 ? fallbackInvalid : []);
       }
-      setError(e instanceof ApiError ? e.fullMessage : 'Не удалось выполнить запрос');
+      setError(messageOf(e, 'Не удалось выполнить запрос'));
     } finally {
       setBusy(false);
     }

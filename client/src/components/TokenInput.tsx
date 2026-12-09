@@ -10,9 +10,10 @@ interface TokenInputProps {
   variant: 'inc' | 'exc';
   max?: number;
   inputLabel?: string;
+  keepCase?: boolean;
 }
 
-export function TokenInput({ label, value, onChange, placeholder, variant, max, inputLabel = 'Добавить продукт' }: TokenInputProps) {
+export function TokenInput({ label, value, onChange, placeholder, variant, max, inputLabel = 'Добавить продукт', keepCase = false }: TokenInputProps) {
   const labelId = useId();
   const [text, setText] = useState('');
   const list = value ?? [];
@@ -20,9 +21,9 @@ export function TokenInput({ label, value, onChange, placeholder, variant, max, 
   const commit = (parts: string[]) => {
     const next = [...list];
     for (const part of parts) {
-      const word = part.trim().toLowerCase();
+      const word = keepCase ? part.trim() : part.trim().toLowerCase();
       if (max !== undefined && next.length >= max) break;
-      if (word && !next.some((w) => w.toLowerCase() === word)) next.push(word);
+      if (word && !next.some((w) => w.toLowerCase() === word.toLowerCase())) next.push(word);
     }
     if (next.length !== list.length) onChange(next);
   };

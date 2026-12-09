@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { Spinner } from '../components/Common';
+import { Spinner, plural } from '../components/Common';
 import { Icon } from '../components/Icon';
 
 export function ProfilePage() {
@@ -28,7 +28,7 @@ export function ProfilePage() {
         <div className="pstats__cell">
           <dt>
             <Link to="/my-recipes" className="pstats__link">
-              рецептов
+              {plural(user.stats.recipes, 'рецепт', 'рецепта', 'рецептов')}
               <Icon name="arrow-right" size={20} className="pstats__go" />
             </Link>
           </dt>
@@ -44,7 +44,7 @@ export function ProfilePage() {
           <dd className="num">{user.stats.favorites}</dd>
         </div>
         <div className="pstats__cell">
-          <dt>отзывов</dt>
+          <dt>{plural(user.stats.reviews, 'отзыв', 'отзыва', 'отзывов')}</dt>
           <dd className="num">{user.stats.reviews}</dd>
         </div>
       </dl>

@@ -22,8 +22,8 @@ export function App() {
           <Route path="favorites" element={<FavoritesPage />} />
           <Route path="my-recipes" element={<MyRecipesPage />} />
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="recipes/new" element={<RecipeFormPage />} />
-          <Route path="recipes/:id/edit" element={<RecipeFormPage />} />
+          <Route path="recipes/new" element={<RecipeFormPage key="new" />} />
+          <Route path="recipes/:id/edit" element={<RecipeFormPage key="edit" />} />
         </Route>
 
         <Route path="recipes/:id" element={<RecipeDetailPage />} />

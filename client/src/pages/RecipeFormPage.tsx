@@ -11,6 +11,7 @@ import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 import { useHideBottomNav } from '../hooks/useHideBottomNav';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { messageOf } from '../lib/messageOf';
 import {
   BLANK_DRAFT,
   buildDraftData,
@@ -38,12 +39,6 @@ const DRAFT_STATUS_MS = 2000;
 const DIFFICULTIES: Difficulty[] = ['EASY', 'MEDIUM', 'HARD'];
 const LEVELS: Record<Difficulty, 1 | 2 | 3> = { EASY: 1, MEDIUM: 2, HARD: 3 };
 
-function messageOf(error: unknown, fallback: string): string {
-  if (error instanceof ApiError) return error.fullMessage;
-  if (error instanceof TypeError) return 'Нет связи с сервером';
-  return fallback;
-}
-
 function FieldError({ id, message }: { id: string; message: string }) {
   return (
     <p className="ferr" id={id}>
@@ -69,6 +64,8 @@ export function RecipeFormPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -97,13 +94,16 @@ export function RecipeFormPage() {
   const published = useRef(false);
   const errorRef = useRef<HTMLDivElement>(null);
   const categoryRef = useRef<HTMLSelectElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     void api
       .categories()
-      .then(setCategories)
-      .catch(() => setCategories([]))
-      .finally(() => setCategoriesLoaded(true));
+      .then((list) => {
+        setCategories(list);
+        setCategoriesLoaded(true);
+      })
+      .catch(() => setCategories([]));
   }, []);
 
   useEffect(() => {
@@ -114,6 +114,7 @@ export function RecipeFormPage() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
+    setLoadError(null);
     api
       .getRecipe(id)
       .then((recipe) => {
@@ -138,9 +139,9 @@ export function RecipeFormPage() {
         setSteps(recipe.steps.map((s) => s.text));
         setTags(recipe.tags.map((t) => t.name));
       })
-      .catch((e) => setBlocked(messageOf(e, 'Не удалось загрузить рецепт')))
+      .catch((e) => setLoadError(messageOf(e, 'Не удалось загрузить рецепт')))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, loadAttempt]);
 
   const snapshot = JSON.stringify(
     buildDraftData({
@@ -351,11 +352,13 @@ export function RecipeFormPage() {
   const side = (
     <aside className="recform__side">
       <h1>{heading}</h1>
-      <p className="recform__cap">Так рецепт увидят в каталоге</p>
-      {!phone && !blocked && !loading && (
-        <div className="recform__preview">
-          <RecipeCard recipe={previewRecipe} canFavorite={false} preview />
-        </div>
+      {!phone && !blocked && !loadError && !loading && (
+        <>
+          <p className="recform__cap">Так рецепт увидят в каталоге</p>
+          <div className="recform__preview">
+            <RecipeCard recipe={previewRecipe} canFavorite={false} preview />
+          </div>
+        </>
       )}
     </aside>
   );
@@ -366,6 +369,17 @@ export function RecipeFormPage() {
         {side}
         <div className="recform__main">
           <ErrorBox message={blocked} />
+        </div>
+      </section>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <section className="recform recform--solo">
+        {side}
+        <div className="recform__main">
+          <ErrorBox message={loadError} onRetry={() => setLoadAttempt((n) => n + 1)} />
         </div>
       </section>
     );
@@ -406,7 +420,7 @@ export function RecipeFormPage() {
     <section className="recform">
       {side}
 
-      <form className="recform__main" onSubmit={handleSubmit}>
+      <form className="recform__main" onSubmit={handleSubmit} ref={formRef}>
         {pendingDraft && (
           <div className="draftbar" role="group" aria-label="Черновик">
             <div className="draftbar__text">
@@ -424,7 +438,7 @@ export function RecipeFormPage() {
           </div>
         )}
 
-        {error && <ErrorBox message={error} onRetry={() => void submit()} ref={errorRef} />}
+        {error && <ErrorBox message={error} onRetry={() => formRef.current?.requestSubmit()} ref={errorRef} />}
 
         <section className="fsec" aria-labelledby="sec-about">
           <h2 id="sec-about">О блюде</h2>
@@ -737,6 +751,7 @@ export function RecipeFormPage() {
           <TokenInput
             label="Теги"
             variant="inc"
+            keepCase
             max={MAX_TAGS}
             inputLabel="Добавить тег"
             placeholder="быстро, вегетарианское"

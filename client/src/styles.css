@@ -1048,7 +1048,7 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
 }
 .toast--error { border-color: var(--danger); }
 .toast--error .toast__icon { color: var(--danger); }
-.toast--info .toast__icon { color: var(--ok); }
+.toast--info .toast__icon { color: var(--ember); }
 .toast__icon { flex: none; }
 .toast__text { min-width: 0; overflow-wrap: anywhere; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(var(--s3)); } }
@@ -1560,6 +1560,7 @@ input[aria-invalid='true'] { border-color: var(--danger); }
   .ing { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; grid-template-areas: 'name name name' 'amt unit del'; }
   .draftbar { grid-template-columns: minmax(0, 1fr); }
   .actionbar--form { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  html:has(.actionbar--form) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .actionbar__stat { position: absolute; left: var(--s4); bottom: calc(100% + var(--s1)); padding: 2px var(--s2); border-radius: var(--r-in); background: color-mix(in oklab, var(--ground), transparent 20%); }
 }
 
