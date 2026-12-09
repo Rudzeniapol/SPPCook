@@ -379,6 +379,7 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
 @container (min-width: 160px) {
   .dial__u { font-size: var(--t-m); }
 }
+.dial--hero .dial__u { max-width: 60cqi; margin-inline: auto; line-height: 1.15; }
 .dial__band { fill: none; stroke: transparent; pointer-events: stroke; touch-action: none; }
 .dial__knob { fill: var(--text); stroke: var(--ground); touch-action: none; }
 .dial--live .sr:focus-visible { outline: 0; }
@@ -727,7 +728,7 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
 .card__rate .i { color: var(--ember); }
 .card__rate--none { color: var(--muted); font-weight: 400; }
 .card__rate--none .i { color: var(--line); }
-.card__who { flex: 1 1 0; min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.card__who { flex: 1 1 0; min-width: 0; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fav {
   position: relative;
   z-index: 1;

@@ -52,6 +52,9 @@ export function HomePage() {
   const [categories, setCategories] = useState<CategoryWithCount[]>([]);
   const [tags, setTags] = useState<TagWithCount[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => {
+    if (!phone) setSheetOpen(false);
+  }, [phone]);
   const resultsRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
 
@@ -192,7 +195,11 @@ export function HomePage() {
       <div className="results" ref={resultsRef}>
         <h2 className="results__h" aria-live="polite">
           {total === undefined ? (
-            'Ищем рецепты…'
+            error ? (
+              'Не удалось загрузить рецепты'
+            ) : (
+              'Ищем рецепты…'
+            )
           ) : (
             <>
               <span className="num ember">{total}</span> {plural(total, 'рецепт', 'рецепта', 'рецептов')}
@@ -208,7 +215,7 @@ export function HomePage() {
             </button>
           )}
           {canReset && (
-            <button type="button" className="btn btn--text" onClick={resetAll}>
+            <button type="button" className="btn btn--text" onClick={phone ? resetSheet : resetAll}>
               Сбросить
             </button>
           )}
@@ -259,7 +266,7 @@ export function HomePage() {
         </EmptyState>
       ) : (
         !(error && !data) && (
-          <div className="results-grid" aria-busy={loading && data !== null}>
+          <div className="results-grid" aria-busy={(loading || Boolean(error)) && data !== null}>
             <RecipeGrid
               items={data?.items}
               loading={loading && !data}

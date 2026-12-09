@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { plural } from './Common';
 
@@ -65,8 +65,29 @@ export function Dial({
 }: DialProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const bandRef = useRef<SVGCircleElement>(null);
+  const knobRef = useRef<SVGCircleElement>(null);
   const dragging = useRef(false);
   const prev = useRef(minutes);
+  const pinned = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!interactive) return;
+    const block = (e: Event) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    const nodes = [bandRef.current, knobRef.current].filter((n): n is SVGCircleElement => n !== null);
+    for (const node of nodes) {
+      node.addEventListener('touchstart', block, { passive: false });
+      node.addEventListener('touchmove', block, { passive: false });
+    }
+    return () => {
+      for (const node of nodes) {
+        node.removeEventListener('touchstart', block);
+        node.removeEventListener('touchmove', block);
+      }
+    };
+  }, [interactive]);
 
   const value = interactive ? clamp(minutes) : minutes;
   const litLimit = empty ? 0 : Math.min(value, MAX);
@@ -97,21 +118,34 @@ export function Dial({
   const apply = (e: PointerEvent<SVGElement>, guard: boolean) => {
     let v = fromPoint(e.clientX, e.clientY);
     if (v === null) return;
-    if (guard && Math.abs(v - prev.current) > 90) v = prev.current > 90 ? MAX : MIN;
+    if (guard) {
+      const end = pinned.current;
+      if (end !== null) {
+        if (Math.abs(v - end) <= 10) pinned.current = null;
+        else v = end;
+      } else if (Math.abs(v - prev.current) > 90) {
+        pinned.current = prev.current > 90 ? MAX : MIN;
+        v = pinned.current;
+      }
+    }
     if (v !== prev.current) {
       prev.current = v;
       onChange?.(v);
     }
   };
 
-  const onPointerDown = (e: PointerEvent<SVGElement>) => {
+  const startDrag = (e: PointerEvent<SVGElement>, tap: boolean) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragging.current = true;
     prev.current = clamp(minutes);
-    apply(e, false);
+    pinned.current = null;
+    if (tap) apply(e, true);
     inputRef.current?.focus({ preventScroll: true });
   };
+
+  const onBandDown = (e: PointerEvent<SVGElement>) => startDrag(e, true);
+  const onKnobDown = (e: PointerEvent<SVGElement>) => startDrag(e, false);
 
   const onPointerMove = (e: PointerEvent<SVGElement>) => {
     if (dragging.current) apply(e, true);
@@ -153,23 +187,25 @@ export function Dial({
         {interactive && (
           <>
             <circle
+              ref={bandRef}
               className="dial__band"
               cx="100"
               cy="100"
               r="86"
               strokeWidth="28"
-              onPointerDown={onPointerDown}
+              onPointerDown={onBandDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerEnd}
               onPointerCancel={onPointerEnd}
             />
             <circle
+              ref={knobRef}
               className="dial__knob"
               cx={knobX}
               cy={knobY}
               r="9"
               strokeWidth="4"
-              onPointerDown={onPointerDown}
+              onPointerDown={onKnobDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerEnd}
               onPointerCancel={onPointerEnd}

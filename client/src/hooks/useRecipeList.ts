@@ -11,6 +11,7 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
 
   const key = JSON.stringify(params);
   const generation = useRef(0);
+  const overrides = useRef(new Map<string, boolean>());
 
   const load = useCallback(async () => {
     if (!enabled) {
@@ -18,12 +19,25 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
       return;
     }
     const current = ++generation.current;
+    overrides.current.clear();
     setLoading(true);
     setError(null);
     try {
       const result = await fetcher(JSON.parse(key) as SearchParams);
       if (current !== generation.current) return;
-      setData(result);
+      const pending = overrides.current;
+      setData(
+        pending.size === 0
+          ? result
+          : {
+              ...result,
+              items: result.items.map((r) => {
+                const wanted = pending.get(r.id);
+                if (wanted === undefined || wanted === r.isFavorite) return r;
+                return { ...r, isFavorite: wanted, favoritesCount: r.favoritesCount + (wanted ? 1 : -1) };
+              }),
+            },
+      );
     } catch (e) {
       if (current !== generation.current) return;
       setError(e instanceof ApiError ? e.fullMessage : 'Не удалось загрузить рецепты');
@@ -38,7 +52,7 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
 
   const toggleFavorite = useCallback(async (recipe: RecipeListItem) => {
     const next = !recipe.isFavorite;
-    generation.current += 1;
+    overrides.current.set(recipe.id, next);
     setData((prev) =>
       prev
         ? {
@@ -55,6 +69,7 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
       if (next) await api.addFavorite(recipe.id);
       else await api.removeFavorite(recipe.id);
     } catch {
+      overrides.current.delete(recipe.id);
       setData((prev) =>
         prev
           ? {

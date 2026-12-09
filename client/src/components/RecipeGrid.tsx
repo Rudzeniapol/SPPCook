@@ -15,6 +15,7 @@ interface Props {
   emptyTitle: string;
   emptyHint?: string;
   busy?: boolean;
+  onRetry?: () => void;
 }
 
 const INTRO_MS = 2200;
@@ -44,6 +45,7 @@ export function RecipeGrid({
   emptyTitle,
   emptyHint,
   busy,
+  onRetry,
 }: Props) {
   const phone = useMediaQuery('(max-width: 900px)');
   const [intro, setIntro] = useState(true);
@@ -64,7 +66,18 @@ export function RecipeGrid({
       </div>
     );
   }
-  if (error && !items) return <ErrorBox message={error} />;
+  if (error && !items) {
+    return (
+      <div className="errline">
+        <ErrorBox message={error} />
+        {onRetry && (
+          <button type="button" className="btn" onClick={onRetry}>
+            Повторить
+          </button>
+        )}
+      </div>
+    );
+  }
   if (!items || items.length === 0) {
     return (
       <EmptyState title={emptyTitle}>{emptyHint && <p className="muted">{emptyHint}</p>}</EmptyState>
@@ -72,16 +85,28 @@ export function RecipeGrid({
   }
 
   return (
-    <div className="grid" aria-busy={busy || undefined}>
-      {items.map((recipe, i) => (
-        <RecipeCard
-          key={recipe.id}
-          recipe={recipe}
-          canFavorite={canFavorite}
-          onToggleFavorite={onToggleFavorite}
-          index={intro ? i : undefined}
-        />
-      ))}
-    </div>
+    <>
+      {error && (
+        <div className="errline">
+          <ErrorBox message={error} />
+          {onRetry && (
+            <button type="button" className="btn" onClick={onRetry}>
+              Повторить
+            </button>
+          )}
+        </div>
+      )}
+      <div className="grid" aria-busy={busy || undefined}>
+        {items.map((recipe, i) => (
+          <RecipeCard
+            key={recipe.id}
+            recipe={recipe}
+            canFavorite={canFavorite}
+            onToggleFavorite={onToggleFavorite}
+            index={intro ? i : undefined}
+          />
+        ))}
+      </div>
+    </>
   );
 }

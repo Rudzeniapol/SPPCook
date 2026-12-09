@@ -8,7 +8,7 @@ import { useRecipeList } from '../hooks/useRecipeList';
 export function FavoritesPage() {
   const [page, setPage] = useState(1);
   const params = useMemo<SearchParams>(() => ({ page, limit: 12, sort: 'newest' }), [page]);
-  const { data, loading, error, toggleFavorite } = useRecipeList(api.favorites, params);
+  const { data, loading, error, reload, toggleFavorite } = useRecipeList(api.favorites, params);
 
   return (
     <section>
@@ -21,6 +21,8 @@ export function FavoritesPage() {
         items={data?.items}
         loading={loading}
         error={error}
+        busy={loading && !!data}
+        onRetry={() => void reload()}
         canFavorite
         onToggleFavorite={toggleFavorite}
         emptyTitle="В избранном пока пусто"

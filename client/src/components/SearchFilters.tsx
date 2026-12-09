@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode, RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { CategoryWithCount, Difficulty, SearchParams, TagWithCount } from '../api/types';
 import { plural } from './Common';
 import { Flames } from './Flames';
@@ -268,7 +268,7 @@ export function FilterSheet(props: SheetProps) {
     };
   }, [returnFocus]);
 
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (e: globalThis.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
       onClose();
@@ -290,6 +290,16 @@ export function FilterSheet(props: SheetProps) {
     }
   };
 
+  const keyHandler = useRef(onKeyDown);
+  useEffect(() => {
+    keyHandler.current = onKeyDown;
+  });
+  useEffect(() => {
+    const handle = (e: globalThis.KeyboardEvent) => keyHandler.current(e);
+    document.addEventListener('keydown', handle);
+    return () => document.removeEventListener('keydown', handle);
+  }, []);
+
   const showLabel =
     total === undefined
       ? 'Показать рецепты'
@@ -310,7 +320,6 @@ export function FilterSheet(props: SheetProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        onKeyDown={onKeyDown}
       >
         <span className="sheet__grip" aria-hidden="true" />
         <div className="sheet__head">
