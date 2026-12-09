@@ -557,6 +557,7 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.sheet__body > * { flex: none; }
 .sheet__foot {
   flex: none;
   padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
@@ -950,7 +951,7 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
 .nutrition__note--line .i { display: inline-block; vertical-align: text-bottom; margin-right: var(--s2); }
 .nutrition__warn { display: flex; align-items: flex-start; gap: var(--s2); margin: 0 0 var(--s4); color: var(--muted); font-size: var(--t-s); }
 .nutrition__warn .i { flex: none; margin-top: 2px; }
-.nutrition__src { display: inline-flex; align-items: center; min-height: 44px; }
+.nutrition__src { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
 .nutrition__state { margin: 0; color: var(--muted); font-size: var(--t-s); overflow-wrap: anywhere; }
 .nutrition__state.is-loading, .recipe--sk .sk { animation: sk-pulse calc(var(--d-scene) * 2) var(--ease) infinite; }
 @keyframes sk-pulse { 50% { opacity: 0.5; } }
@@ -1463,7 +1464,7 @@ input[aria-invalid='true'] { border-color: var(--danger); }
 @media (hover: hover) {
   .drop:hover { background: var(--surface); }
 }
-.drop:focus-within { border-color: var(--ember); box-shadow: 0 0 0 1px var(--ember); }
+.drop:has(.drop__input:focus-visible) { border-color: var(--ember); outline: 2px solid var(--ember); outline-offset: 3px; }
 .drop__icon { color: var(--muted); }
 .drop__title { font-size: var(--t-m); font-weight: 500; }
 .drop__hint { color: var(--muted); font-size: var(--t-xs); overflow-wrap: anywhere; }
