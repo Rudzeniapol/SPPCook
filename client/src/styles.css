@@ -334,7 +334,7 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
   user-select: none;
   -webkit-user-select: none;
 }
-.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .dial__face { fill: var(--surface); }
 .dial__rim { fill: none; stroke: var(--hair); }
 .dial__off { stroke: var(--tick-off); }
