@@ -52,6 +52,7 @@
   --s7: 48px;
   --s8: 72px;
   --r: 6px;
+  --r-in: 4px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --d-fast: 160ms;
   --d-mid: 300ms;
@@ -343,19 +344,188 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
 
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .chip {
-  display: inline-block;
-  padding: 0.2rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  max-width: 24ch;
+  padding: 0 var(--s3);
   border-radius: var(--r);
   border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: 0.78rem;
+  background: none;
+  font: inherit;
+  font-size: var(--t-s);
   color: var(--muted);
   cursor: pointer;
-  font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--d-fast), border-color var(--d-fast), background var(--d-fast);
 }
-.chip:hover { text-decoration: none; border-color: var(--ember); color: var(--text); }
+.chip:hover { text-decoration: none; }
+@media (hover: hover) {
+  .chip:hover { color: var(--text); }
+}
+.chip[aria-pressed='true'] { color: var(--text); border-color: var(--ember); background: var(--ember-soft); }
+.chip[aria-expanded] { border-style: dashed; }
+.chip .num { color: var(--muted); margin-left: var(--s1); }
 .chip--active, .chip--active:hover { background: var(--ember); border-color: var(--ember); color: var(--on-ember); }
 .chip--category, .chip--category:hover { cursor: default; color: var(--ember); border-color: var(--ember); }
+
+.dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dial__face { fill: var(--surface); }
+.dial__rim { fill: none; stroke: var(--hair); }
+.dial__off { stroke: var(--tick-off); }
+.dial__on { stroke: var(--ember); }
+.dial__glow { stroke: var(--ember); filter: blur(6px); opacity: calc(var(--glow) * 0.9); }
+.dial__c { position: relative; text-align: center; line-height: 1; pointer-events: none; }
+.dial__n { display: block; font-weight: 200; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; font-size: 35cqi; }
+.dial__n[data-len='3'] { font-size: 29cqi; }
+.dial__n[data-len='4'] { font-size: 23cqi; }
+.dial__u { display: block; margin-top: var(--s1); color: var(--muted); font-size: var(--t-xs); }
+@container (min-width: 160px) {
+  .dial__u { font-size: var(--t-m); }
+}
+.dial__band { fill: none; stroke: transparent; pointer-events: stroke; touch-action: none; }
+.dial__knob { fill: var(--text); stroke: var(--ground); touch-action: none; }
+.dial--live .sr:focus-visible { outline: 0; }
+.dial:focus-within { outline: 2px solid var(--ember); outline-offset: 8px; border-radius: 50%; }
+.dial--hero, .dial--recipe { animation: on 900ms var(--ease) both; }
+@media (hover: hover) {
+  .dial--live .dial__band { cursor: grab; }
+  .dial--live .dial__band:active, .dial--live .dial__knob:active { cursor: grabbing; }
+  .dial--live .dial__knob { cursor: grab; }
+}
+@keyframes on { from { opacity: 0; transform: scale(0.94) rotate(-30deg); } }
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  border-bottom: 2px solid var(--line);
+  padding: 0 0 6px;
+  transition: border-color var(--d-fast);
+}
+.search:focus-within { border-color: var(--ember); }
+.search svg { flex: none; color: var(--muted); }
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: var(--s2) 0;
+  font-size: 26px;
+  font-weight: 400;
+}
+.search input:focus { border: 0; box-shadow: none; }
+
+.box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px var(--s3);
+  min-height: 64px;
+  min-width: 0;
+  transition: border-color var(--d-fast);
+}
+.box:focus-within { border-color: var(--ember); }
+.box > span { display: block; margin-bottom: var(--s1); font-size: var(--t-xs); color: var(--muted); }
+.toks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 192px; overflow-y: auto; }
+.toks input {
+  flex: 1 1 80px;
+  min-width: 70px;
+  width: auto;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: var(--t-m);
+}
+.toks input:focus { border: 0; box-shadow: none; }
+.tok {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  max-width: 100%;
+  padding-left: 10px;
+  border-radius: var(--r);
+  background: var(--ember-soft);
+  box-shadow: inset 0 0 0 1px var(--ember);
+  color: var(--text);
+  font-size: var(--t-s);
+  font-weight: 500;
+  animation: tok-in var(--d-fast) var(--ease);
+}
+.tok__t { max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tok--no { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.tok--no .tok__t { text-decoration: line-through; }
+.tok button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+@keyframes tok-in { from { opacity: 0; transform: scale(0.9); } }
+
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 3px; }
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-in);
+  background: none;
+  font: inherit;
+  font-size: var(--t-s);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--d-fast), color var(--d-fast);
+}
+@media (hover: hover) {
+  .seg button:hover { color: var(--text); }
+}
+.seg button[aria-pressed='true'] { background: var(--raised); color: var(--text); box-shadow: inset 0 -2px 0 var(--ember); }
+.seg button svg { color: var(--ember); }
+
+.flames { display: inline-flex; align-items: flex-end; gap: 2px; }
+.flames i { width: 4px; border-radius: 2px; background: var(--tick-off); }
+.flames i:nth-child(1) { height: 6px; }
+.flames i:nth-child(2) { height: 9px; }
+.flames i:nth-child(3) { height: 12px; }
+.flames i.on { background: var(--ember); box-shadow: 0 0 calc(var(--glow) * 6px) var(--ember); }
+
+@media (max-width: 900px) {
+  .chip { min-height: 44px; }
+  .seg button { min-height: 44px; }
+  .box { min-height: 56px; }
+  .tok { min-height: 36px; }
+  .tok button { width: 44px; height: 44px; margin: -4px 0; }
+  .search input { font-size: var(--t-l); }
+}
 
 .grid {
   display: grid;
