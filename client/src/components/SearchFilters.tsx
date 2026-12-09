@@ -142,7 +142,10 @@ export function SearchFilters({ value, categories, tags, onChange, onReset }: Pr
           placeholder="творог, яйцо"
           value={include}
           onChange={(e) => setInclude(e.target.value)}
-          onBlur={() => onChange({ includeIngredients: parseList(include) })}
+          onBlur={(e) => onChange({ includeIngredients: parseList(e.currentTarget.value) })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onChange({ includeIngredients: parseList(e.currentTarget.value) });
+          }}
         />
         <small className="muted">Через запятую. Рецепт должен содержать все.</small>
       </div>
@@ -155,7 +158,10 @@ export function SearchFilters({ value, categories, tags, onChange, onReset }: Pr
           placeholder="сахар, грибы"
           value={exclude}
           onChange={(e) => setExclude(e.target.value)}
-          onBlur={() => onChange({ excludeIngredients: parseList(exclude) })}
+          onBlur={(e) => onChange({ excludeIngredients: parseList(e.currentTarget.value) })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onChange({ excludeIngredients: parseList(e.currentTarget.value) });
+          }}
         />
         <small className="muted">Через запятую. Ни одного из них в рецепте не будет.</small>
       </div>

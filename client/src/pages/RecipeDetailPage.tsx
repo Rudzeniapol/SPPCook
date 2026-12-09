@@ -21,27 +21,30 @@ export function RecipeDetailPage() {
   const [comment, setComment] = useState('');
   const [savingReview, setSavingReview] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [detail, list] = await Promise.all([api.getRecipe(id), api.reviews(id)]);
-      setRecipe(detail);
-      setReviews(list);
-      if (detail.myReview) {
-        setRating(detail.myReview.rating);
-        setComment(detail.myReview.comment ?? '');
-      }
-    } catch (e) {
-      setError(e instanceof ApiError ? e.fullMessage : 'Не удалось загрузить рецепт');
-    } finally {
-      setLoading(false);
-    }
+  const fetchRecipe = useCallback(async () => {
+    const [detail, list] = await Promise.all([api.getRecipe(id), api.reviews(id)]);
+    setRecipe(detail);
+    setReviews(list);
+    setRating(detail.myReview?.rating ?? 5);
+    setComment(detail.myReview?.comment ?? '');
   }, [id]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setActionError(null);
+    fetchRecipe()
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof ApiError ? e.fullMessage : 'Не удалось загрузить рецепт');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchRecipe]);
 
   async function toggleFavorite() {
     if (!recipe) return;
@@ -65,7 +68,7 @@ export function RecipeDetailPage() {
     setActionError(null);
     try {
       await api.upsertReview(id, { rating, comment });
-      await load();
+      await fetchRecipe();
     } catch (e) {
       setActionError(e instanceof ApiError ? e.fullMessage : 'Не удалось сохранить отзыв');
     } finally {
@@ -77,9 +80,7 @@ export function RecipeDetailPage() {
     setActionError(null);
     try {
       await api.deleteReview(id);
-      setRating(5);
-      setComment('');
-      await load();
+      await fetchRecipe();
     } catch (e) {
       setActionError(e instanceof ApiError ? e.fullMessage : 'Не удалось удалить отзыв');
     }

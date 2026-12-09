@@ -22,7 +22,13 @@ export function createApp() {
 
   app.use(cors({ origin: env.clientOrigin, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
-  app.use('/uploads', express.static(uploadDir, { maxAge: '7d' }));
+  app.use(
+    '/uploads',
+    express.static(uploadDir, {
+      maxAge: '7d',
+      setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+    }),
+  );
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });

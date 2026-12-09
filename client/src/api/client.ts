@@ -15,6 +15,8 @@ import type {
 
 const TOKEN_KEY = 'recipehub.token';
 
+export const UNAUTHORIZED_EVENT = 'recipehub:unauthorized';
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -49,6 +51,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const response = await fetch(`/api${path}`, { ...init, headers });
+
+  if (response.status === 401 && token) {
+    setToken(null);
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
 
   if (response.status === 204) return undefined as T;
 

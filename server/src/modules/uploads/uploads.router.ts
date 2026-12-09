@@ -1,24 +1,28 @@
 import { randomUUID } from 'node:crypto';
-import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
 import { env } from '../../config/env.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { HttpError } from '../../lib/http-error.js';
 
-const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const EXTENSIONS: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
 const MAX_BYTES = 5 * 1024 * 1024;
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, env.uploadDir),
-  filename: (_req, file, cb) => cb(null, `${randomUUID()}${path.extname(file.originalname)}`),
+  filename: (_req, file, cb) => cb(null, `${randomUUID()}${EXTENSIONS[file.mimetype]}`),
 });
 
 const upload = multer({
   storage,
   limits: { fileSize: MAX_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED.has(file.mimetype)) {
+    if (!(file.mimetype in EXTENSIONS)) {
       cb(HttpError.badRequest('Допустимы только изображения JPEG, PNG, WebP или GIF'));
       return;
     }

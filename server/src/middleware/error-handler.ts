@@ -3,6 +3,12 @@ import { Prisma } from '@prisma/client';
 import { MulterError } from 'multer';
 import { HttpError } from '../lib/http-error.js';
 
+function isBodyParserError(error: unknown): error is { status: number } {
+  if (typeof error !== 'object' || error === null) return false;
+  const { status, type } = error as { status?: unknown; type?: unknown };
+  return typeof status === 'number' && status >= 400 && status < 500 && typeof type === 'string';
+}
+
 export function notFoundHandler(_req: Request, _res: Response, next: NextFunction) {
   next(HttpError.notFound('Маршрут не найден'));
 }
@@ -32,6 +38,13 @@ export function errorHandler(
       res.status(404).json({ message: 'Ресурс не найден' });
       return;
     }
+  }
+
+  if (isBodyParserError(error)) {
+    res.status(error.status).json({
+      message: error.status === 413 ? 'Слишком большой запрос' : 'Некорректное тело запроса',
+    });
+    return;
   }
 
   console.error('[unhandled]', error);

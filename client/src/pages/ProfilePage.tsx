@@ -1,9 +1,14 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { Spinner } from '../components/Common';
 
 export function ProfilePage() {
-  const { user, loading } = useAuth();
+  const { user, loading, refresh } = useAuth();
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   if (loading) return <Spinner />;
   if (!user) return null;

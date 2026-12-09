@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, getToken, setToken } from '../api/client';
+import { api, getToken, setToken, UNAUTHORIZED_EVENT } from '../api/client';
 import type { Profile } from '../api/types';
 
 interface AuthContextValue {
@@ -36,6 +36,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {

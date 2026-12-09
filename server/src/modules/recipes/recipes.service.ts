@@ -65,15 +65,19 @@ function buildWhere(params: SearchRecipesInput): Prisma.RecipeWhereInput {
 }
 
 function buildOrderBy(sort: SearchRecipesInput['sort']): Prisma.RecipeOrderByWithRelationInput[] {
+  return [...primaryOrder(sort), { id: 'asc' }];
+}
+
+function primaryOrder(sort: SearchRecipesInput['sort']): Prisma.RecipeOrderByWithRelationInput[] {
   switch (sort) {
     case 'oldest':
       return [{ createdAt: 'asc' }];
     case 'rating':
-      return [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }];
+      return [{ ratingAvg: 'desc' }, { ratingCount: 'desc' }, { createdAt: 'desc' }];
     case 'popular':
       return [{ favorites: { _count: 'desc' } }, { createdAt: 'desc' }];
     case 'fastest':
-      return [{ cookingMinutes: 'asc' }];
+      return [{ cookingMinutes: 'asc' }, { createdAt: 'desc' }];
     case 'newest':
     default:
       return [{ createdAt: 'desc' }];
