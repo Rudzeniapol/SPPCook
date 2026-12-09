@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api/client';
+import { useToast } from '../context/useToast';
 import type { Paginated, RecipeListItem, SearchParams } from '../api/types';
 
 type Fetcher = (params: SearchParams) => Promise<Paginated<RecipeListItem>>;
@@ -9,6 +10,7 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
+  const toast = useToast();
   const key = JSON.stringify(params);
   const generation = useRef(0);
   const overrides = useRef(new Map<string, boolean>());
@@ -82,8 +84,9 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
             }
           : prev,
       );
+      toast.show('Не удалось обновить избранное');
     }
-  }, []);
+  }, [toast]);
 
   return { data, loading, error, reload: load, toggleFavorite };
 }
