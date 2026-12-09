@@ -41,6 +41,12 @@ function initialState({ recipeId, baseServings, stepCount, ingredientCount }: Pa
   };
 }
 
+function settle(state: CookState, baseServings: number): CookState {
+  if (state.resume !== 'saved') return state;
+  const pristine = state.servings === baseServings && state.step === 0 && state.checked.length === 0;
+  return pristine ? { ...state, resume: null } : state;
+}
+
 export function useCookSession(params: Params) {
   const { recipeId, baseServings, stepCount } = params;
   const [state, setState] = useState<CookState>(() => initialState(params));
@@ -65,18 +71,25 @@ export function useCookSession(params: Params) {
   const setServings = useCallback((value: number) => {
     const next = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(value)));
     dirty.current = true;
-    setState((prev) => (prev.servings === next ? prev : { ...prev, servings: next, flash: prev.flash + 1 }));
-  }, []);
+    setState((prev) =>
+      prev.servings === next ? prev : settle({ ...prev, servings: next, flash: prev.flash + 1 }, baseServings),
+    );
+  }, [baseServings]);
 
   const toggleChecked = useCallback((index: number) => {
     dirty.current = true;
-    setState((prev) => ({
-      ...prev,
-      checked: prev.checked.includes(index)
-        ? prev.checked.filter((n) => n !== index)
-        : [...prev.checked, index].sort((a, b) => a - b),
-    }));
-  }, []);
+    setState((prev) =>
+      settle(
+        {
+          ...prev,
+          checked: prev.checked.includes(index)
+            ? prev.checked.filter((n) => n !== index)
+            : [...prev.checked, index].sort((a, b) => a - b),
+        },
+        baseServings,
+      ),
+    );
+  }, [baseServings]);
 
   const goToStep = useCallback(
     (index: number) => {

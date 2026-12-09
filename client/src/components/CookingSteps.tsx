@@ -19,31 +19,45 @@ export function CookingSteps({ steps, step, awake, resume, rateAction, onGoTo, o
   const finished = total > 0 && step >= total;
   const items = useRef<(HTMLLIElement | null)[]>([]);
   const pendingScroll = useRef<number | null>(null);
+  const pendingFocus = useRef<number | null>(null);
+  const hasResume = resume !== null;
 
   useEffect(() => {
-    const target = pendingScroll.current;
-    if (target === null) return;
-    pendingScroll.current = null;
-    const element = items.current[target];
-    if (element) scrollToFraction(element, 0.35);
-  }, [step]);
+    const scrollTarget = pendingScroll.current;
+    if (scrollTarget !== null) {
+      pendingScroll.current = null;
+      const element = items.current[scrollTarget];
+      if (element) scrollToFraction(element, 0.35);
+    }
+    const focusTarget = pendingFocus.current;
+    if (focusTarget !== null) {
+      pendingFocus.current = null;
+      items.current[focusTarget]?.querySelector<HTMLButtonElement>('.steps__done')?.focus({ preventScroll: true });
+    }
+  }, [step, hasResume]);
+
+  function pick(index: number) {
+    pendingFocus.current = index;
+    onGoTo(index);
+  }
 
   function complete() {
-    pendingScroll.current = step + 1 < total ? step + 1 : null;
+    const next = step + 1 < total ? step + 1 : null;
+    pendingScroll.current = next;
+    pendingFocus.current = next;
     onGoTo(step + 1);
   }
 
   function jump() {
+    pendingScroll.current = step;
     onJump();
-    const element = items.current[step];
-    if (element) scrollToFraction(element, 0.35);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLLIElement>, index: number) {
     if (event.target !== event.currentTarget) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
-    onGoTo(index);
+    pick(index);
   }
 
   const label = finished ? 'Готово' : `Шаг ${step + 1} из ${total}`;
@@ -104,7 +118,7 @@ export function CookingSteps({ steps, step, awake, resume, rateAction, onGoTo, o
               role={current ? undefined : 'button'}
               tabIndex={current ? undefined : 0}
               aria-label={current ? undefined : done ? `Вернуться к шагу ${index + 1}` : `Перейти к шагу ${index + 1}`}
-              onClick={current ? undefined : () => onGoTo(index)}
+              onClick={current ? undefined : () => pick(index)}
               onKeyDown={current ? undefined : (event) => onKeyDown(event, index)}
             >
               <b className="steps__n num">{index + 1}</b>

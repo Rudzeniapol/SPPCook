@@ -112,11 +112,10 @@ function RecipeView({ recipe, reviews, setRecipe, refresh }: ViewProps) {
   }, [recipe.description, ledeOpen]);
 
   const loginState = { from: location.pathname };
-  const canGoBack = location.key !== 'default';
+  const canGoBack = (location.state as { fromList?: boolean } | null)?.fromList === true;
 
   function goBack() {
-    if (canGoBack) navigate(-1);
-    else navigate('/');
+    navigate(-1);
   }
 
   function goToReviews(event: { preventDefault: () => void }) {

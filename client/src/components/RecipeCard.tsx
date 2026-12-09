@@ -44,7 +44,7 @@ export function RecipeCard({ recipe, onToggleFavorite, canFavorite, index }: Pro
           </span>
         </div>
         <h3 className="card__title">
-          <Link to={`/recipes/${recipe.id}`}>{recipe.title}</Link>
+          <Link to={`/recipes/${recipe.id}`} state={{ fromList: true }}>{recipe.title}</Link>
         </h3>
         <p className="card__desc">{recipe.description}</p>
       </div>

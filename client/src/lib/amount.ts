@@ -1,4 +1,4 @@
-const LEADING = /^(\d+(?:[.,]\d+)?|\d+\/\d+)/;
+const LEADING = /^(\d+\/\d+|\d+(?:[.,]\d+)?)/;
 const RANGE_START = /^\s*[-–…]/;
 const NUMBER_START = /^\s*\d/;
 
@@ -26,6 +26,7 @@ function parseLeading(token: string): number | null {
 export function scaleAmount(amount: string | null, servings: number, base: number): ScaledAmount {
   if (amount === null) return { text: '', scaled: false };
   const text = amount.trim();
+  if (servings === base) return { text, scaled: false };
   const match = LEADING.exec(text);
   if (!match || base <= 0) return { text, scaled: false };
   const rest = text.slice(match[0].length);
