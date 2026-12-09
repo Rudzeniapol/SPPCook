@@ -17,8 +17,7 @@ export function NotFoundView({
   return (
     <div className="notfound">
       <Dial
-        minutes={0}
-        empty
+        minutes={20}
         className="notfound__dial"
         centre={centre ?? <Icon name="search" size={56} className="notfound__icon" />}
       />
