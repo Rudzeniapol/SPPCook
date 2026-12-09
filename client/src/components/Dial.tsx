@@ -140,7 +140,7 @@ export function Dial({
     dragging.current = true;
     prev.current = clamp(minutes);
     pinned.current = null;
-    if (tap) apply(e, true);
+    if (tap) apply(e, false);
     inputRef.current?.focus({ preventScroll: true });
   };
 
