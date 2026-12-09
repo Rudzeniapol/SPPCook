@@ -139,7 +139,6 @@ export interface NotificationList {
   unreadCount: number;
 }
 
-/** Сообщения, приходящие по WebSocket. */
 export type ServerEvent =
   | { type: 'connected'; unreadCount: number }
   | { type: 'notification'; payload: AppNotification }
@@ -160,7 +159,6 @@ export interface IngredientNutrition extends Macros {
   reason: string | null;
 }
 
-/** Ответ /api/recipes/:id/nutrition — данные Open Food Facts. */
 export interface RecipeNutrition {
   source: string;
   available: boolean;

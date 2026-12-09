@@ -12,7 +12,7 @@ describe('Аутентификация', () => {
       .expect(201);
 
     expect(response.body.token).toBeTypeOf('string');
-    expect(response.body.user.email).toBe('new.user@example.com'); // email нормализуется
+    expect(response.body.user.email).toBe('new.user@example.com');
     expect(response.body.user).not.toHaveProperty('passwordHash');
   });
 
@@ -59,5 +59,27 @@ describe('Аутентификация', () => {
 
     await request(app).get('/api/auth/me').expect(401);
     await request(app).get('/api/auth/me').set('Authorization', 'Bearer garbage').expect(401);
+  });
+
+  it('не раскрывает существование адреса по времени ответа', async () => {
+    const user = await createUser();
+
+    async function medianLoginMs(email: string) {
+      const times: number[] = [];
+      for (let i = 0; i < 5; i += 1) {
+        const started = performance.now();
+        await request(app)
+          .post('/api/auth/login')
+          .send({ email, password: 'wrong-password' })
+          .expect(401);
+        times.push(performance.now() - started);
+      }
+      return times.sort((a, b) => a - b)[2]!;
+    }
+
+    const known = await medianLoginMs(user.email);
+    const unknown = await medianLoginMs('nobody@example.com');
+
+    expect(unknown).toBeGreaterThan(known / 3);
   });
 });

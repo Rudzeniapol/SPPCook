@@ -15,7 +15,6 @@ const upsertReviewSchema = z.object({
   comment: z.string().trim().max(1000).optional().or(z.literal('')),
 });
 
-// mergeParams — роутер монтируется как /api/recipes/:recipeId/reviews
 export const reviewsRouter = Router({ mergeParams: true });
 
 reviewsRouter.get(
@@ -31,7 +30,6 @@ reviewsRouter.get(
   }),
 );
 
-/** Создаёт или обновляет отзыв текущего пользователя (один отзыв на рецепт). */
 reviewsRouter.put(
   '/',
   requireAuth,
@@ -60,7 +58,6 @@ reviewsRouter.put(
 
     const rating = await recalculateRating(recipeId);
 
-    // Уведомление автору рецепта — уходит в его открытые вкладки по WebSocket.
     await notify({
       userId: recipe.authorId,
       actorId: userId,

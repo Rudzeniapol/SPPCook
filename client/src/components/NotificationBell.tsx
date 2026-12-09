@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useNotifications } from '../context/useNotifications';
 import { plural } from './Common';
 
-/** «5 минут назад» — короткая относительная дата для ленты уведомлений. */
 function relativeTime(iso: string): string {
   const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
   if (seconds < 60) return 'только что';
@@ -22,7 +21,6 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Закрытие по клику вне панели и по Escape.
   useEffect(() => {
     if (!open) return;
 

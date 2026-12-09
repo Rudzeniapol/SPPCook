@@ -4,12 +4,10 @@ import jwt from 'jsonwebtoken';
 import { WebSocket, WebSocketServer } from 'ws';
 import { env } from '../config/env.js';
 
-/** Путь, по которому клиент открывает сокет: ws://host/ws?token=<JWT>. */
 export const WS_PATH = '/ws';
 
 const HEARTBEAT_MS = 30_000;
 
-/** Сообщения, которые сервер отправляет в сокет. */
 export type ServerEvent =
   | { type: 'connected'; unreadCount: number }
   | { type: 'notification'; payload: NotificationEvent }
@@ -31,23 +29,14 @@ interface Client extends WebSocket {
   isAlive: boolean;
 }
 
-/**
- * Реестр открытых WebSocket-соединений с группировкой по пользователю.
- *
- * У одного пользователя может быть несколько вкладок, поэтому на userId
- * приходится множество сокетов, и событие рассылается во все сразу.
- */
 class NotificationHub {
   private wss: WebSocketServer | null = null;
   private clients = new Map<string, Set<Client>>();
   private heartbeat: NodeJS.Timeout | null = null;
 
-  /** Подключает сокет-сервер к уже существующему HTTP-серверу. */
   attach(server: Server) {
     if (this.wss) return;
 
-    // noServer: апгрейд обрабатываем вручную, чтобы отклонить запрос
-    // без валидного токена ещё до рукопожатия.
     const wss = new WebSocketServer({ noServer: true });
     this.wss = wss;
 
@@ -66,7 +55,6 @@ class NotificationHub {
       });
     });
 
-    // Периодический ping: соединения, не ответившие pong, считаем мёртвыми.
     this.heartbeat = setInterval(() => {
       for (const sockets of this.clients.values()) {
         for (const client of sockets) {
@@ -82,7 +70,6 @@ class NotificationHub {
     this.heartbeat.unref();
   }
 
-  /** Отправляет событие во все сокеты пользователя. Молча выходит, если он офлайн. */
   publish(userId: string, event: ServerEvent) {
     const sockets = this.clients.get(userId);
     if (!sockets?.size) return;
@@ -93,7 +80,6 @@ class NotificationHub {
     }
   }
 
-  /** Сколько соединений открыто у пользователя (используется в тестах и /api/health). */
   connectionsOf(userId: string): number {
     return this.clients.get(userId)?.size ?? 0;
   }
@@ -140,10 +126,6 @@ class NotificationHub {
     return new URL(request.url ?? '/', 'http://localhost').pathname;
   }
 
-  /**
-   * Браузерный WebSocket не умеет задавать заголовки, поэтому JWT передаётся
-   * query-параметром. Возвращает id пользователя или null.
-   */
   private authenticate(request: IncomingMessage): string | null {
     const token = new URL(request.url ?? '/', 'http://localhost').searchParams.get('token');
     if (!token) return null;

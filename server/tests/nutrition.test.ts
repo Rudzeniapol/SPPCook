@@ -4,7 +4,6 @@ import { app, createRecipe, createUser, resetDatabase } from './helpers.js';
 import { clearCache } from '../src/modules/nutrition/openfoodfacts.client.js';
 import { toGrams } from '../src/modules/nutrition/nutrition.units.js';
 
-/** Ответ Open Food Facts в том виде, в каком его отдаёт /cgi/search.pl. */
 function offResponse(name: string, kcal: number, protein = 0, fat = 0, carbs = 0) {
   return {
     ok: true,
@@ -25,7 +24,6 @@ function offResponse(name: string, kcal: number, protein = 0, fat = 0, carbs = 0
   } as unknown as Response;
 }
 
-/** Ответ с несколькими продуктами — для проверки выбора лучшего совпадения. */
 function offMany(products: { name: string; kcal: number }[]) {
   return {
     ok: true,
@@ -71,7 +69,6 @@ describe('Пищевая ценность рецепта (Open Food Facts)', () 
   });
 
   it('считает калорийность на порцию и показывает покрытие', async () => {
-    // Рецепт по умолчанию: 200 г муки + 2 шт яйца, 2 порции.
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => offResponse('Мука пшеничная в/с', 364, 10, 1, 76)),
@@ -84,7 +81,6 @@ describe('Пищевая ценность рецепта (Open Food Facts)', () 
 
     expect(response.body.available).toBe(true);
     expect(response.body.source).toBe('Open Food Facts');
-    // Яйцо указано в штуках — в массу не переводится, поэтому 1 из 2.
     expect(response.body.coverage).toEqual({ matched: 1, total: 2 });
     expect(response.body.total.kcal).toBe(728);
     expect(response.body.perServing.kcal).toBe(364);
@@ -174,7 +170,6 @@ describe('Устойчивость интеграции', () => {
     let calls = 0;
     const fetchMock = vi.fn(async () => {
       calls += 1;
-      // Первая попытка — отказ, вторая — успех.
       if (calls === 1) return { ok: false, status: 503 } as unknown as Response;
       return offResponse('Мука пшеничная', 364);
     });
@@ -207,7 +202,6 @@ describe('Устойчивость интеграции', () => {
     const response = await request(app).get(`/api/recipes/${recipe.id}/nutrition`).expect(200);
 
     const flour = response.body.ingredients.find((i: any) => i.name === 'Мука пшеничная');
-    // Первым в выдаче шло сгущённое молоко — выбрано точное совпадение.
     expect(flour.product).toBe('Мука пшеничная');
     expect(flour.kcal).toBe(728);
   });

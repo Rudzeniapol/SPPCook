@@ -8,6 +8,8 @@ import type { LoginInput, RegisterInput } from './auth.schema.js';
 
 const SALT_ROUNDS = 10;
 
+const DUMMY_HASH = bcrypt.hashSync('timing-attack-dummy', SALT_ROUNDS);
+
 export interface PublicUser {
   id: string;
   email: string;
@@ -43,9 +45,7 @@ export async function register(input: RegisterInput) {
 
 export async function login(input: LoginInput) {
   const user = await prisma.user.findUnique({ where: { email: input.email } });
-  // Сравнение выполняется всегда, чтобы не выдавать существование email по времени ответа.
-  const fallbackHash = '$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidin';
-  const ok = await bcrypt.compare(input.password, user?.passwordHash ?? fallbackHash);
+  const ok = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) throw HttpError.unauthorized('Неверный email или пароль');
 
   return { user: toPublicUser(user), token: issueToken(user) };

@@ -9,7 +9,6 @@ export interface AuthPayload {
 }
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       user?: AuthPayload;
@@ -32,7 +31,6 @@ function verify(token: string): AuthPayload {
   return { sub: String(decoded.sub), email: String((decoded as jwt.JwtPayload).email ?? '') };
 }
 
-/** Требует валидный JWT, иначе 401. */
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const token = readToken(req);
   if (!token) return next(HttpError.unauthorized());
@@ -44,14 +42,12 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
-/** Разбирает JWT, если он есть, но не требует его (для персонализации публичных ответов). */
 export function optionalAuth(req: Request, _res: Response, next: NextFunction) {
   const token = readToken(req);
   if (token) {
     try {
       req.user = verify(token);
     } catch {
-      /* публичный доступ — игнорируем невалидный токен */
     }
   }
   next();

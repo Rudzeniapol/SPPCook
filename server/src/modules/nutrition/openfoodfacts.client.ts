@@ -1,6 +1,5 @@
 import { env } from '../../config/env.js';
 
-/** Пищевая ценность продукта на 100 г, как её отдаёт Open Food Facts. */
 export interface ProductNutrients {
   product: string;
   kcal: number;
@@ -14,13 +13,6 @@ interface CacheEntry {
   expiresAt: number;
 }
 
-/**
- * Кэш ответов внешнего API в памяти процесса.
- *
- * Список ингредиентов повторяется между рецептами, а Open Food Facts
- * ограничивает частоту обращений, поэтому результат (в том числе
- * отрицательный) переиспользуется в течение TTL.
- */
 const cache = new Map<string, CacheEntry>();
 
 export function clearCache() {
@@ -47,7 +39,6 @@ interface OffProduct {
   nutriments?: Record<string, unknown>;
 }
 
-/** Ошибка обращения к внешнему сервису — отличается от «продукт не найден». */
 export class NutritionServiceError extends Error {
   constructor(message: string) {
     super(message);
@@ -55,18 +46,11 @@ export class NutritionServiceError extends Error {
   }
 }
 
-/** Статусы, при которых сервис просит повторить запрос позже. */
 const RETRIABLE = new Set([429, 502, 503, 504]);
 const RETRY_DELAYS_MS = [700, 1800];
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Выбирает самый подходящий продукт из выдачи.
- *
- * Поиск полнотекстовый, поэтому по запросу «молоко» первым может оказаться
- * сгущённое молоко. Точное совпадение названия важнее позиции в выдаче.
- */
 function pickBestMatch(products: OffProduct[], query: string): OffProduct | null {
   const scored = products
     .filter((product) => toNumber(product.nutriments?.['energy-kcal_100g']) > 0)
@@ -76,7 +60,6 @@ function pickBestMatch(products: OffProduct[], query: string): OffProduct | null
       if (name === query) score = 3;
       else if (name.startsWith(query)) score = 2;
       else if (name.includes(query)) score = 1;
-      // При равном совпадении короткое название ближе к «чистому» продукту.
       return { product, score, length: name.length || Number.MAX_SAFE_INTEGER };
     });
 
@@ -86,7 +69,6 @@ function pickBestMatch(products: OffProduct[], query: string): OffProduct | null
   return scored[0]!.product;
 }
 
-/** Запрашивает выдачу, повторяя попытку, если сервис ответил «попробуйте позже». */
 async function fetchProducts(query: string): Promise<OffProduct[]> {
   const url = new URL('/cgi/search.pl', env.nutrition.baseUrl);
   url.searchParams.set('search_terms', query);

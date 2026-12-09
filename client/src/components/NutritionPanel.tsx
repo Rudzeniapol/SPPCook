@@ -9,12 +9,6 @@ const MACROS: { key: keyof Macros; label: string; unit: string }[] = [
   { key: 'carbs', label: 'Углеводы', unit: 'г' },
 ];
 
-/**
- * Пищевая ценность рецепта по данным Open Food Facts.
- *
- * Загружается отдельно от рецепта: внешний сервис может отвечать
- * медленно, и страница не должна его ждать.
- */
 export function NutritionPanel({ recipeId }: { recipeId: string }) {
   const [data, setData] = useState<RecipeNutrition | null>(null);
   const [loading, setLoading] = useState(true);

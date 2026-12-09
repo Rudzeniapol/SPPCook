@@ -52,8 +52,6 @@ function buildWhere(params: SearchRecipesInput): Prisma.RecipeWhereInput {
   for (const slug of params.tags ?? []) {
     and.push({ tags: { some: { slug } } });
   }
-  // AND по ингредиентам: отдельное условие some на каждый — иначе один
-  // ингредиент удовлетворил бы весь список.
   for (const name of params.includeIngredients ?? []) {
     and.push({ ingredients: { some: { name: { contains: name, mode: 'insensitive' } } } });
   }
@@ -82,7 +80,6 @@ function buildOrderBy(sort: SearchRecipesInput['sort']): Prisma.RecipeOrderByWit
   }
 }
 
-/** Множество id рецептов, добавленных пользователем в избранное. */
 async function favoriteIds(userId: string | undefined, recipeIds: string[]): Promise<Set<string>> {
   if (!userId || recipeIds.length === 0) return new Set();
   const rows = await prisma.favorite.findMany({
@@ -134,7 +131,6 @@ export function search(params: SearchRecipesInput, userId?: string) {
   return runSearch(params, userId);
 }
 
-/** Поиск, ограниченный набором id (используется для списка избранного). */
 export function searchByIds(ids: string[], params: SearchRecipesInput, userId?: string) {
   return runSearch(params, userId, ids);
 }
@@ -161,7 +157,6 @@ export async function getById(id: string, userId?: string) {
   };
 }
 
-/** Находит существующие теги по slug и создаёт недостающие. */
 async function connectTags(tx: Prisma.TransactionClient, names: string[]) {
   const unique = new Map<string, string>();
   for (const name of names) {
@@ -232,7 +227,6 @@ export async function update(id: string, input: UpsertRecipeInput, userId: strin
 
   return prisma.$transaction(async (tx) => {
     const tags = await connectTags(tx, input.tags);
-    // Вложенные коллекции проще пересоздать целиком, чем диффить порядок.
     await tx.recipeIngredient.deleteMany({ where: { recipeId: id } });
     await tx.step.deleteMany({ where: { recipeId: id } });
 

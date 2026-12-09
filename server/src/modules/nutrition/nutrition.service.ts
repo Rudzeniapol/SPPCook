@@ -14,16 +14,13 @@ export interface Macros {
 export interface IngredientNutrition extends Macros {
   name: string;
   grams: number | null;
-  /** Найден ли продукт во внешней базе и удалось ли посчитать массу. */
   matched: boolean;
-  /** Название карточки в Open Food Facts — видно, с чем сопоставлен ингредиент. */
   product: string | null;
   reason: string | null;
 }
 
 export interface RecipeNutrition {
   source: string;
-  /** false, если внешний сервис не ответил: клиент показывает предупреждение. */
   available: boolean;
   warning: string | null;
   servings: number;
@@ -48,7 +45,6 @@ function roundMacros(macros: Macros): Macros {
   };
 }
 
-/** Выполняет задачи пачками, чтобы не превышать лимиты внешнего API. */
 async function mapWithConcurrency<T, R>(
   items: T[],
   limit: number,
@@ -68,12 +64,6 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-/**
- * Считает пищевую ценность рецепта по данным Open Food Facts.
- *
- * Сбой внешнего сервиса не ломает ответ: рецепт отдаётся с
- * available: false и нулевыми значениями, интерфейс остаётся рабочим.
- */
 export async function getRecipeNutrition(recipeId: string): Promise<RecipeNutrition> {
   const recipe = await prisma.recipe.findUnique({
     where: { id: recipeId },
@@ -103,8 +93,6 @@ export async function getRecipeNutrition(recipeId: string): Promise<RecipeNutrit
     };
   }
 
-  // Один таймаут — не повод бросать весь расчёт: внешний поиск отвечает
-  // неравномерно. Прекращаем ходить наружу только после серии отказов.
   const FAILURE_LIMIT = 3;
   let serviceError: string | null = null;
   let failures = 0;

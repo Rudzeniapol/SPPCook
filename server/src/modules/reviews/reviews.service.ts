@@ -1,9 +1,5 @@
 import { prisma } from '../../lib/prisma.js';
 
-/**
- * Пересчитывает денормализованный рейтинг рецепта по его отзывам.
- * Вызывается после каждого изменения отзыва.
- */
 export async function recalculateRating(recipeId: string) {
   const aggregate = await prisma.review.aggregate({
     where: { recipeId },

@@ -7,7 +7,6 @@ export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   HARD: 'Сложно',
 };
 
-/** Русское склонение по числу: plural(1, 'оценка', 'оценки', 'оценок') -> 'оценка'. */
 export function plural(count: number, one: string, few: string, many: string): string {
   const mod100 = Math.abs(count) % 100;
   const mod10 = mod100 % 10;
@@ -43,7 +42,6 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-/** Звёздный рейтинг. Без onChange — только отображение. */
 export function StarRating({
   value,
   onChange,

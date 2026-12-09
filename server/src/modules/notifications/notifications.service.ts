@@ -36,13 +36,6 @@ interface NotifyParams {
   body: string;
 }
 
-/**
- * Сохраняет уведомление и сразу же отправляет его получателю по WebSocket.
- *
- * Запись в БД первична: если пользователь сейчас офлайн, он увидит
- * уведомление при следующей загрузке страницы. Сокет — только доставка.
- * Собственные действия пользователя уведомлений не порождают.
- */
 export async function notify(params: NotifyParams): Promise<NotificationEvent | null> {
   if (params.actorId && params.actorId === params.userId) return null;
 

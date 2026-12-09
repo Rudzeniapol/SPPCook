@@ -26,7 +26,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setUser(await api.me());
     } catch {
-      // Токен протух или недействителен — выходим молча.
       setToken(null);
       setUser(null);
     } finally {

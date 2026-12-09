@@ -28,18 +28,12 @@ export const env = {
   uploadDir: process.env.UPLOAD_DIR ?? 'uploads',
   isTest,
 
-  /** Интеграция со сторонним сервисом Open Food Facts (пищевая ценность). */
   nutrition: {
-    // В тестах поход наружу выключен: обращения к API подменяются моком.
     enabled: boolean('NUTRITION_ENABLED', !isTest),
     baseUrl: process.env.OPENFOODFACTS_URL ?? 'https://world.openfoodfacts.org',
-    // Open Food Facts просит указывать приложение в User-Agent.
     userAgent: process.env.OPENFOODFACTS_USER_AGENT ?? 'RecipeHub/1.0 (course project)',
-    // Поиск Open Food Facts отвечает за 1–5 с, запас нужен заметный.
     timeoutMs: integer('NUTRITION_TIMEOUT_MS', 10_000),
     cacheTtlMs: integer('NUTRITION_CACHE_TTL_MS', 24 * 60 * 60 * 1000),
-    // Одновременных запросов к внешнему API на один рецепт: сервис
-    // ограничивает частоту обращений, поэтому запросы не распараллеливаются широко.
     concurrency: integer('NUTRITION_CONCURRENCY', 2),
   },
 } as const;

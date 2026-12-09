@@ -8,7 +8,6 @@ import { notificationHub } from '../src/realtime/notification-hub.js';
 let server: Server;
 let port: number;
 
-/** Поднимает реальный HTTP-сервер с подключённым хабом — сокету нужен апгрейд. */
 beforeAll(async () => {
   server = createServer(app);
   notificationHub.attach(server);
@@ -21,7 +20,6 @@ afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
-/** Открывает сокет и ждёт установления соединения. */
 function connect(user: TestUser): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${user.token}`);
@@ -30,7 +28,6 @@ function connect(user: TestUser): Promise<WebSocket> {
   });
 }
 
-/** Ждёт первое сообщение нужного типа или падает по таймауту. */
 function waitForEvent(socket: WebSocket, type: string, timeoutMs = 5000): Promise<any> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -173,7 +170,6 @@ describe('REST-история уведомлений', () => {
     const reader = await createUser('Читатель');
     const recipe = await createRecipe(author);
 
-    // Сокет не открыт — уведомления всё равно сохраняются в БД.
     await request(app)
       .post(`/api/favorites/${recipe.id}`)
       .set('Authorization', reader.auth)
@@ -190,7 +186,6 @@ describe('REST-история уведомлений', () => {
       .expect(200);
     expect(list.body.items).toHaveLength(2);
     expect(list.body.unreadCount).toBe(2);
-    // Новые — первыми.
     expect(list.body.items[0].type).toBe('REVIEW_ADDED');
 
     const single = await request(app)

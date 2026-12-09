@@ -45,53 +45,80 @@
 | 6 | Адаптивная вёрстка | `client/src/styles.css`: гриды `auto-fill/minmax`, брейкпоинты 900 px и 620 px |
 | 7 | Сторонний сервис | Open Food Facts — `modules/nutrition`, см. [раздел](#интеграция-с-open-food-facts) |
 | 8 | Уведомления | WebSocket — `server/src/realtime/`, `modules/notifications`, см. [раздел](#уведомления-по-websocket) |
-| 9 | Система контроля версий | Git-репозиторий в каталоге `Project/`, история по этапам работы |
+| 9 | Система контроля версий | Git, репозиторий на GitHub |
 
-## Быстрый старт (разработка)
+## Запуск
 
-Требуется Node.js 22+ и Docker.
+### Требования
+
+- [Node.js](https://nodejs.org) 22 или новее (вместе с npm)
+- [Docker](https://docs.docker.com/get-docker/) с Docker Compose
+- Git
+
+Должны быть свободны порты `5440` (PostgreSQL), `4000` (API), а также `5173` (клиент в режиме
+разработки) или `8080` (клиент в контейнере).
+
+### Получение кода
 
 ```bash
-# 1. База данных
-docker compose up -d                 # PostgreSQL на localhost:5440
+git clone https://github.com/Rudzeniapol/SPPCook.git
+cd SPPCook
+```
+
+### Вариант 1. Всё в Docker (проще всего)
+
+```bash
+docker compose --profile full up -d --build
+docker compose exec api npx tsx prisma/seed.ts
+```
+
+Первая команда собирает и запускает базу, API и клиент. Миграции применяются автоматически
+при старте контейнера `api`. Вторая заполняет базу демо-данными (необязательно).
+
+- Приложение: http://localhost:8080 (nginx отдаёт собранный SPA и проксирует `/api` и `/ws`)
+- API напрямую: http://localhost:4000, проверка — http://localhost:4000/api/health
+
+Остановить: `docker compose --profile full down` (добавьте `-v`, чтобы удалить данные
+и загруженные изображения).
+
+### Вариант 2. Режим разработки
+
+База запускается в Docker, сервер и клиент — локально с горячей перезагрузкой.
+
+```bash
+# 1. База данных (PostgreSQL на localhost:5440)
+docker compose up -d
 
 # 2. Сервер
 cd server
 cp .env.example .env
 npm install
-npx prisma migrate deploy            # схема
+npx prisma migrate deploy            # применить миграции
 npm run seed                         # демо-данные
 npm run dev                          # http://localhost:4000
 
-# 3. Клиент (во втором терминале)
+# 3. Клиент (во втором терминале, из корня репозитория)
 cd client
 npm install
 npm run dev                          # http://localhost:5173
 ```
 
-Открыть http://localhost:5173. Демо-доступ: `anna@example.com` / `password123`
-(также `boris@example.com` и `clara@example.com` с тем же паролем).
+Открыть http://localhost:5173. Vite проксирует `/api`, `/uploads` и `/ws` на сервер, поэтому
+CORS в разработке не мешает, а WebSocket открывается по тому же адресу, что и страница.
 
-Vite проксирует `/api`, `/uploads` и `/ws` на сервер, поэтому CORS в разработке не мешает,
-а WebSocket-соединение открывается по тому же адресу, что и страница.
+### Демо-доступ
 
-## Запуск полностью в контейнерах
+После заполнения демо-данными можно войти как `anna@example.com` / `password123`
+(также `boris@example.com` и `clara@example.com` с тем же паролем) или зарегистрироваться.
 
-```bash
-docker compose --profile full up -d --build
-```
+### Частые проблемы
 
-- Приложение: http://localhost:8080 (nginx отдаёт собранный SPA и проксирует `/api`)
-- API напрямую: http://localhost:4000
-- Миграции применяются автоматически при старте контейнера `api`.
-
-Наполнить демо-данными:
-
-```bash
-docker compose exec api npx tsx prisma/seed.ts
-```
-
-Остановить: `docker compose --profile full down` (добавьте `-v`, чтобы удалить данные).
+- **`port is already allocated`** — порт занят другим процессом или контейнером. Освободите его
+  или поменяйте внешний порт в `docker-compose.yml` (для базы также поправьте порт в `server/.env`).
+- **`Can't reach database server`** — база ещё не запущена: проверьте `docker compose ps`,
+  контейнер `recipehub-db` должен быть в состоянии `healthy`.
+- **Не считается пищевая ценность** — нужен доступ в интернет к Open Food Facts. Без него
+  рецепты работают, а панель КБЖУ показывает предупреждение.
 
 ## Уведомления по WebSocket
 
@@ -153,7 +180,7 @@ cd server
 npm test
 ```
 
-50 тестов поднимают реальное Express-приложение через Supertest и работают
+51 тест поднимает реальное Express-приложение через Supertest и работает
 в отдельной схеме `test_schema` той же базы, не затрагивая данные разработки.
 Покрыты: аутентификация, CRUD и права доступа, все фильтры поиска, пагинация,
 избранное, пересчёт рейтинга, уведомления и расчёт пищевой ценности.
@@ -175,7 +202,7 @@ cd client && npm run typecheck && npm run build
 ## Структура
 
 ```
-Project/
+SPPCook/
 ├── docker-compose.yml          # db + профиль full (api, web)
 ├── server/
 │   ├── prisma/

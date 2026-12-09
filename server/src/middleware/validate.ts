@@ -4,10 +4,6 @@ import { HttpError } from '../lib/http-error.js';
 
 type Source = 'body' | 'query' | 'params';
 
-/**
- * Валидирует часть запроса схемой zod и подменяет её разобранным значением.
- * Для query результат кладётся в res.locals, т.к. req.query в Express 4 — геттер.
- */
 export function validate<T extends ZodTypeAny>(schema: T, source: Source = 'body') {
   return (req: Request, res: Response, next: NextFunction) => {
     try {

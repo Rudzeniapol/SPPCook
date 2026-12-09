@@ -1,6 +1,3 @@
-# По умолчанию поднимается только база (режим разработки: server и client
-# запускаются локально через npm run dev).
-# Полностью в контейнерах: docker compose --profile full up -d --build
 services:
   db:
     image: postgres:16-alpine
@@ -35,7 +32,6 @@ services:
       PORT: 4000
       CLIENT_ORIGIN: http://localhost:8080
       UPLOAD_DIR: uploads
-      # Сторонний сервис пищевой ценности: работает без ключа и регистрации.
       NUTRITION_ENABLED: "true"
       OPENFOODFACTS_URL: https://world.openfoodfacts.org
     volumes:

@@ -22,7 +22,6 @@ export const notificationsRouter = Router();
 
 notificationsRouter.use(requireAuth);
 
-/** История уведомлений: нужна, чтобы страница открывалась с актуальным списком. */
 notificationsRouter.get(
   '/',
   validate(listQuerySchema, 'query'),
@@ -49,7 +48,6 @@ notificationsRouter.post(
   validate(idParams, 'params'),
   asyncHandler(async (req, res) => {
     const userId = req.user!.sub;
-    // updateMany с userId в условии — чужое уведомление прочитать нельзя.
     const updated = await prisma.notification.updateMany({
       where: { id: req.params.id!, userId },
       data: { isRead: true },

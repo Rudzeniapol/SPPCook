@@ -8,7 +8,6 @@ import { SearchFilters, SORTS } from '../components/SearchFilters';
 import { useAuth } from '../context/useAuth';
 import { useRecipeList } from '../hooks/useRecipeList';
 
-/** Состояние фильтров живёт в URL, чтобы ссылку на выдачу можно было сохранить. */
 function paramsFromUrl(search: URLSearchParams): SearchParams {
   const list = (key: string) => {
     const raw = search.get(key);
@@ -56,7 +55,6 @@ export function HomePage() {
         else if (Array.isArray(value)) next.set(key, value.join(','));
         else next.set(key, String(value));
       }
-      // Любое изменение фильтра возвращает на первую страницу.
       if (!('page' in changes)) next.delete('page');
       setSearch(next, { replace: true });
     },

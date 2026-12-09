@@ -311,7 +311,6 @@ async function main() {
     });
   }
 
-  // Пересчёт денормализованного рейтинга
   for (const recipeId of createdIds) {
     const aggregate = await prisma.review.aggregate({
       where: { recipeId },

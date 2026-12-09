@@ -26,7 +26,6 @@ export function App() {
           <Route path="recipes/:id/edit" element={<RecipeFormPage />} />
         </Route>
 
-        {/* Детальная страница ниже new/edit, чтобы статические сегменты не перехватывались */}
         <Route path="recipes/:id" element={<RecipeDetailPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

@@ -14,7 +14,6 @@ import { useAuth } from './useAuth';
 interface NotificationsContextValue {
   items: AppNotification[];
   unreadCount: number;
-  /** Открыт ли сокет — показывается точкой рядом с колокольчиком. */
   connected: boolean;
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
@@ -23,7 +22,6 @@ interface NotificationsContextValue {
 
 export const NotificationsContext = createContext<NotificationsContextValue | null>(null);
 
-/** Пауза перед переподключением: 1с, 2с, 4с … но не дольше 30с. */
 function backoffDelay(attempt: number): number {
   return Math.min(1000 * 2 ** attempt, 30_000);
 }
@@ -51,8 +49,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // closed отслеживает размонтирование: не переподключаемся после выхода
-    // и корректно переживаем двойной прогон эффекта в StrictMode.
     let closed = false;
 
     async function loadHistory() {
@@ -62,7 +58,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setItems(list.items);
         setUnreadCount(list.unreadCount);
       } catch {
-        /* история не критична: живые события всё равно придут по сокету */
       }
     }
 
@@ -89,8 +84,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
         if (message.type === 'notification') {
           const incoming = message.payload;
-          // Защита от дубля: сервер шлёт событие в каждую вкладку один раз,
-          // но повторная загрузка истории может пересечься с сокетом.
           setItems((current) =>
             current.some((item) => item.id === incoming.id)
               ? current
@@ -109,7 +102,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         timerRef.current = setTimeout(connect, delay);
       };
 
-      // onerror всегда сопровождается onclose — переподключение делается там.
       socket.onerror = () => socket.close();
     }
 
@@ -134,7 +126,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       const { unreadCount: next } = await api.readNotification(id);
       setUnreadCount(next);
     } catch {
-      /* счётчик поправится следующим событием сокета */
     }
   }, []);
 
@@ -144,7 +135,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     try {
       await api.readAllNotifications();
     } catch {
-      /* см. выше */
     }
   }, []);
 
@@ -154,7 +144,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       const { unreadCount: next } = await api.deleteNotification(id);
       setUnreadCount(next);
     } catch {
-      /* см. выше */
     }
   }, []);
 

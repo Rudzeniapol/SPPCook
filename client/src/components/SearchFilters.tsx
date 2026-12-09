@@ -24,7 +24,6 @@ const DIFFICULTIES: { value: Difficulty; label: string }[] = [
 ];
 
 export function SearchFilters({ value, categories, tags, onChange, onReset }: Props) {
-  // Локальное состояние для текстовых полей + debounce, чтобы не дёргать API на каждый символ.
   const [query, setQuery] = useState(value.q ?? '');
   const [include, setInclude] = useState((value.includeIngredients ?? []).join(', '));
   const [exclude, setExclude] = useState((value.excludeIngredients ?? []).join(', '));

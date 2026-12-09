@@ -6,10 +6,8 @@ import { getRecipeNutrition } from './nutrition.service.js';
 
 const recipeParams = z.object({ recipeId: z.string().uuid('Некорректный идентификатор') });
 
-// mergeParams — роутер монтируется как /api/recipes/:recipeId/nutrition
 export const nutritionRouter = Router({ mergeParams: true });
 
-/** Пищевая ценность рецепта по данным стороннего сервиса Open Food Facts. */
 nutritionRouter.get(
   '/',
   validate(recipeParams, 'params'),

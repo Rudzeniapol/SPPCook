@@ -4,22 +4,12 @@ import type { Paginated, RecipeListItem, SearchParams } from '../api/types';
 
 type Fetcher = (params: SearchParams) => Promise<Paginated<RecipeListItem>>;
 
-/**
- * Загружает страницу рецептов и умеет локально переключать избранное,
- * не перезапрашивая весь список.
- */
 export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = true) {
   const [data, setData] = useState<Paginated<RecipeListItem> | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
   const key = JSON.stringify(params);
-  /**
-   * Номер поколения состояния. Инкрементируется и при новой загрузке, и при
-   * локальной мутации. Ответ загрузки применяется, только если поколение не
-   * сменилось: иначе запрос, стартовавший до переключения избранного, пришёл бы
-   * позже и затёр оптимистичное обновление старыми данными.
-   */
   const generation = useRef(0);
 
   const load = useCallback(async () => {
@@ -40,8 +30,6 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
     } finally {
       if (current === generation.current) setLoading(false);
     }
-    // fetcher намеренно не в зависимостях: он пересоздаётся на каждый рендер страницы.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, enabled]);
 
   useEffect(() => {
@@ -50,9 +38,7 @@ export function useRecipeList(fetcher: Fetcher, params: SearchParams, enabled = 
 
   const toggleFavorite = useCallback(async (recipe: RecipeListItem) => {
     const next = !recipe.isFavorite;
-    // Обесцениваем результаты всех загрузок, идущих прямо сейчас.
     generation.current += 1;
-    // Оптимистичное обновление — откатываем, если запрос упал.
     setData((prev) =>
       prev
         ? {

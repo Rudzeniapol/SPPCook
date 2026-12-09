@@ -1,9 +1,3 @@
-/**
- * Перевод бытовых единиц измерения в граммы.
- *
- * Для жидкостей плотность принимается равной 1 г/мл — для оценки
- * калорийности рецепта этой точности достаточно.
- */
 const UNIT_TO_GRAMS: Record<string, number> = {
   г: 1,
   гр: 1,
@@ -37,7 +31,6 @@ const UNIT_TO_GRAMS: Record<string, number> = {
   pinch: 1,
 };
 
-/** Разбирает количество: «200», «1,5», «1/2», «2 - 3» (берётся нижняя граница). */
 export function parseAmount(amount: string | null): number | null {
   if (!amount) return null;
   const normalized = amount.trim().replace(',', '.');
@@ -55,10 +48,6 @@ export function parseAmount(amount: string | null): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
-/**
- * Возвращает массу ингредиента в граммах или null, если единица
- * не переводится в массу (например, «шт» или «по вкусу»).
- */
 export function toGrams(amount: string | null, unit: string | null): number | null {
   const quantity = parseAmount(amount);
   if (quantity === null) return null;

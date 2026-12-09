@@ -10,8 +10,6 @@ const server = app.listen(env.port, () => {
   console.log(`WebSocket уведомлений: ws://localhost:${env.port}${WS_PATH}`);
 });
 
-// Сокет-сервер живёт на том же порту, что и HTTP: отдельный порт не нужен,
-// апгрейд соединения обрабатывает хаб.
 notificationHub.attach(server);
 
 async function shutdown(signal: string) {

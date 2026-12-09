@@ -15,7 +15,6 @@ export const favoritesRouter = Router();
 
 favoritesRouter.use(requireAuth);
 
-/** Избранное текущего пользователя с той же пагинацией, что и обычный поиск. */
 favoritesRouter.get(
   '/',
   validate(searchRecipesSchema, 'query'),
@@ -50,7 +49,6 @@ favoritesRouter.post(
     });
     if (!recipe) throw HttpError.notFound('Рецепт не найден');
 
-    // Повторное добавление не должно порождать второе уведомление.
     const already = await prisma.favorite.findUnique({
       where: { userId_recipeId: { userId, recipeId } },
       select: { recipeId: true },

@@ -34,7 +34,6 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 
-  /** Человекочитаемый текст, включающий пояснения валидации. */
   get fullMessage(): string {
     if (!this.details?.length) return this.message;
     return `${this.message}: ${this.details.map((d) => d.message).join('; ')}`;

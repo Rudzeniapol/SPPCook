@@ -5,7 +5,6 @@ import { prisma } from '../src/lib/prisma.js';
 
 export const app: Express = createApp();
 
-/** Полная очистка данных между тестами с учётом порядка внешних ключей. */
 export async function resetDatabase() {
   await prisma.notification.deleteMany();
   await prisma.review.deleteMany();

@@ -35,9 +35,7 @@ export const searchRecipesSchema = z.object({
   maxMinutes: z.coerce.number().int().min(1).max(24 * 60).optional(),
   minRating: z.coerce.number().min(0).max(5).optional(),
   tags: csv.optional(),
-  /** Рецепт должен содержать ВСЕ указанные ингредиенты. */
   includeIngredients: csv.optional(),
-  /** Рецепт не должен содержать НИ ОДНОГО из указанных ингредиентов. */
   excludeIngredients: csv.optional(),
   authorId: z.string().uuid().optional(),
   sort: z.enum(['newest', 'oldest', 'rating', 'popular', 'fastest']).default('newest'),
