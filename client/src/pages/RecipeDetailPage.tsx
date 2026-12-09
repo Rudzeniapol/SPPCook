@@ -78,7 +78,6 @@ function RecipeView({ recipe, reviews, setRecipe, refresh }: ViewProps) {
   const location = useLocation();
   const { user } = useAuth();
   const toast = useToast();
-  useHideBottomNav();
 
   const session = useCookSession({
     recipeId: recipe.id,
@@ -489,6 +488,7 @@ function RecipeView({ recipe, reviews, setRecipe, refresh }: ViewProps) {
 
 export function RecipeDetailPage() {
   const { id = '' } = useParams();
+  useHideBottomNav();
 
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
