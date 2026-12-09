@@ -1175,6 +1175,7 @@ input:disabled, select:disabled, textarea:disabled { color: var(--muted); border
   .resume__text { grid-column: 2 / -1; grid-row: 1; }
   .resume .btn { grid-row: 2; justify-self: start; }
   .resume__text + .btn { grid-column: 2; }
+  .resume .btn + .btn { grid-column: 3; }
 
   .steps__item { grid-template-columns: 52px minmax(0, 1fr); gap: var(--s3); }
   .steps__n { font-size: 44px; }
