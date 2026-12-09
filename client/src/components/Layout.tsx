@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
 
-interface BottomNavItem {
+interface TabbarItem {
   label: string;
   icon: IconName;
   to: string;
@@ -12,7 +12,7 @@ interface BottomNavItem {
   isActive: (path: string) => boolean;
 }
 
-function buildBottomNav(loggedIn: boolean): BottomNavItem[] {
+function buildTabbar(loggedIn: boolean): TabbarItem[] {
   return [
     { label: 'Каталог', icon: 'book', to: '/', isActive: (path) => path === '/' },
     { label: 'Избранное', icon: 'heart', to: '/favorites', isActive: (path) => path === '/favorites' },
@@ -66,9 +66,9 @@ export function Layout() {
             {user ? (
               <>
                 <NotificationBell />
-                <Link to="/recipes/new" className="btn btn--primary">
+                <Link to="/recipes/new" className="btn btn--primary" aria-label="Добавить рецепт">
                   <Icon name="plus" size={18} />
-                  Добавить рецепт
+                  <span className="btn__label">Добавить рецепт</span>
                 </Link>
                 <Link to="/profile" className="header__user">
                   {user.name}
@@ -107,18 +107,18 @@ export function Layout() {
         </div>
       </footer>
 
-      <nav className="bottom-nav" aria-label="Разделы">
-        {buildBottomNav(Boolean(user)).map((item) => {
+      <nav className="tabbar" aria-label="Разделы">
+        {buildTabbar(Boolean(user)).map((item) => {
           const active = item.isActive(pathname);
           return (
             <Link
               key={item.to}
               to={item.to}
-              className={active ? 'bottom-nav__item is-active' : 'bottom-nav__item'}
+              className={active ? 'tabbar__item is-active' : 'tabbar__item'}
               aria-current={active ? 'page' : undefined}
             >
               {item.tile ? (
-                <span className="bottom-nav__tile">
+                <span className="tabbar__tile">
                   <Icon name={item.icon} size={22} />
                 </span>
               ) : (

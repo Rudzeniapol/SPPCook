@@ -58,7 +58,12 @@ export function StarRating({
   const stars = [1, 2, 3, 4, 5];
   if (!onChange) {
     return (
-      <span className={`stars stars--${size}`} title={value ? `${value} из 5` : 'Нет оценок'}>
+      <span
+        className={`stars stars--${size}`}
+        role="img"
+        aria-label={value ? `Оценка ${String(value).replace('.', ',')} из 5` : 'Нет оценок'}
+        title={value ? `${value} из 5` : 'Нет оценок'}
+      >
         {stars.map((star) => (
           <span key={star} className={star <= Math.round(value) ? 'star star--on' : 'star'}>
             <Icon name="star" size={STAR_SIZES[size]} />
