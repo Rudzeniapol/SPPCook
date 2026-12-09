@@ -10,6 +10,7 @@ import {
 import { api, getToken } from '../api/client';
 import type { AppNotification, ServerEvent } from '../api/types';
 import { useAuth } from './useAuth';
+import { useToast } from './useToast';
 
 interface NotificationsContextValue {
   items: AppNotification[];
@@ -33,6 +34,7 @@ function socketUrl(token: string): string {
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const toast = useToast();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [connected, setConnected] = useState(false);
@@ -118,34 +120,61 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     };
   }, [user]);
 
-  const markRead = useCallback(async (id: string) => {
-    setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, isRead: true } : item)),
-    );
-    try {
-      const { unreadCount: next } = await api.readNotification(id);
-      setUnreadCount(next);
-    } catch {
-    }
-  }, []);
+  const markRead = useCallback(
+    async (id: string) => {
+      setItems((current) =>
+        current.map((item) => (item.id === id ? { ...item, isRead: true } : item)),
+      );
+      try {
+        const { unreadCount: next } = await api.readNotification(id);
+        setUnreadCount(next);
+      } catch {
+        setItems((current) =>
+          current.map((item) => (item.id === id ? { ...item, isRead: false } : item)),
+        );
+        toast.show('Не удалось отметить уведомление прочитанным');
+      }
+    },
+    [toast],
+  );
 
   const markAllRead = useCallback(async () => {
+    const unreadIds = new Set(items.filter((item) => !item.isRead).map((item) => item.id));
+    const countBefore = unreadCount;
     setItems((current) => current.map((item) => ({ ...item, isRead: true })));
     setUnreadCount(0);
     try {
       await api.readAllNotifications();
     } catch {
+      setItems((current) =>
+        current.map((item) => (unreadIds.has(item.id) ? { ...item, isRead: false } : item)),
+      );
+      setUnreadCount(countBefore);
+      toast.show('Не удалось отметить уведомления прочитанными');
     }
-  }, []);
+  }, [items, unreadCount, toast]);
 
-  const remove = useCallback(async (id: string) => {
-    setItems((current) => current.filter((item) => item.id !== id));
-    try {
-      const { unreadCount: next } = await api.deleteNotification(id);
-      setUnreadCount(next);
-    } catch {
-    }
-  }, []);
+  const remove = useCallback(
+    async (id: string) => {
+      const index = items.findIndex((item) => item.id === id);
+      const removed = index >= 0 ? items[index] : null;
+      setItems((current) => current.filter((item) => item.id !== id));
+      try {
+        const { unreadCount: next } = await api.deleteNotification(id);
+        setUnreadCount(next);
+      } catch {
+        if (removed) {
+          setItems((current) =>
+            current.some((item) => item.id === id)
+              ? current
+              : [...current.slice(0, index), removed, ...current.slice(index)],
+          );
+        }
+        toast.show('Не удалось удалить уведомление');
+      }
+    },
+    [items, toast],
+  );
 
   const value = useMemo(
     () => ({ items, unreadCount, connected, markRead, markAllRead, remove }),

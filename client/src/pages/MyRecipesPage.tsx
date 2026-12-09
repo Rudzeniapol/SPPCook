@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import type { SearchParams } from '../api/types';
 import { Pagination } from '../components/Common';
+import { Icon } from '../components/Icon';
 import { RecipeGrid } from '../components/RecipeGrid';
 import { useAuth } from '../context/useAuth';
 import { useRecipeList } from '../hooks/useRecipeList';
@@ -22,10 +23,11 @@ export function MyRecipesPage() {
 
   return (
     <section>
-      <div className="section-head">
+      <div className="listhead">
         <h1>Мои рецепты</h1>
-        <Link to="/recipes/new" className="btn btn--primary">
-          + Добавить рецепт
+        <Link to="/recipes/new" className="btn btn--ember listhead__add">
+          <Icon name="plus" size={20} />
+          Добавить рецепт
         </Link>
       </div>
 
@@ -38,7 +40,13 @@ export function MyRecipesPage() {
         canFavorite
         onToggleFavorite={toggleFavorite}
         emptyTitle="Вы ещё не публиковали рецепты"
-        emptyHint="Нажмите «Добавить рецепт» и поделитесь первым."
+        emptyHint="Поделитесь первым — это пара минут."
+        emptyIcon="chef-hat"
+        emptyAction={
+          <Link to="/recipes/new" className="btn btn--ember">
+            Добавить рецепт
+          </Link>
+        }
       />
 
       <Pagination page={data?.page ?? 1} totalPages={data?.totalPages ?? 1} onChange={setPage} />

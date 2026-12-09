@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import type { SearchParams } from '../api/types';
 import { Pagination } from '../components/Common';
@@ -12,9 +13,9 @@ export function FavoritesPage() {
 
   return (
     <section>
-      <div className="section-head">
+      <div className="listhead">
         <h1>Избранное</h1>
-        <span className="muted">{data ? `Рецептов: ${data.total}` : '…'}</span>
+        {data && <p className="listhead__meta num">Рецептов: {data.total}</p>}
       </div>
 
       <RecipeGrid
@@ -26,7 +27,13 @@ export function FavoritesPage() {
         canFavorite
         onToggleFavorite={toggleFavorite}
         emptyTitle="В избранном пока пусто"
-        emptyHint="Откройте любой рецепт и нажмите на сердечко, чтобы сохранить его сюда."
+        emptyHint="Нажмите на сердечко у рецепта — он появится здесь."
+        emptyIcon="heart"
+        emptyAction={
+          <Link to="/" className="btn btn--ember">
+            Открыть каталог
+          </Link>
+        }
       />
 
       <Pagination page={data?.page ?? 1} totalPages={data?.totalPages ?? 1} onChange={setPage} />
