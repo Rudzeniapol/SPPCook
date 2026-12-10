@@ -1,14 +1,21 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { Spinner } from '../components/Common';
+import { Icon } from '../components/Icon';
 
 export function ProfilePage() {
-  const { user, loading, refresh } = useAuth();
+  const { user, loading, refresh, logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  function handleLogout() {
+    logout();
+    navigate('/');
+  }
 
   if (loading) return <Spinner />;
   if (!user) return null;
@@ -39,6 +46,11 @@ export function ProfilePage() {
           <span>отзывов</span>
         </div>
       </div>
+
+      <button type="button" className="btn btn--ghost profile__logout" onClick={handleLogout}>
+        <Icon name="log-out" size={18} />
+        Выйти
+      </button>
     </section>
   );
 }

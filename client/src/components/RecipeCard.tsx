@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { RecipeListItem } from '../api/types';
 import { DIFFICULTY_LABELS, StarRating } from './Common';
+import { Icon } from './Icon';
 
 interface Props {
   recipe: RecipeListItem;
@@ -16,7 +17,7 @@ export function RecipeCard({ recipe, onToggleFavorite, canFavorite }: Props) {
           <img className="card__image" src={recipe.imageUrl} alt={recipe.title} loading="lazy" />
         ) : (
           <div className="card__image card__image--placeholder" aria-hidden="true">
-            🍲
+            <Icon name="book" size={40} />
           </div>
         )}
       </Link>
@@ -32,7 +33,7 @@ export function RecipeCard({ recipe, onToggleFavorite, canFavorite }: Props) {
               aria-pressed={recipe.isFavorite}
               title={recipe.isFavorite ? 'Убрать из избранного' : 'В избранное'}
             >
-              {recipe.isFavorite ? '♥' : '♡'}
+              <Icon name="heart" size={20} filled={recipe.isFavorite} />
             </button>
           )}
         </div>
@@ -43,9 +44,15 @@ export function RecipeCard({ recipe, onToggleFavorite, canFavorite }: Props) {
         <p className="card__text">{recipe.description}</p>
 
         <div className="card__meta">
-          <span title="Время приготовления">⏱ {recipe.cookingMinutes} мин</span>
-          <span title="Порций">🍽 {recipe.servings}</span>
-          <span title="Сложность">📈 {DIFFICULTY_LABELS[recipe.difficulty]}</span>
+          <span title="Время приготовления">
+            <Icon name="clock" size={14} /> {recipe.cookingMinutes} мин
+          </span>
+          <span title="Порций">
+            <Icon name="servings" size={14} /> {recipe.servings}
+          </span>
+          <span title="Сложность">
+            <Icon name="flame" size={14} /> {DIFFICULTY_LABELS[recipe.difficulty]}
+          </span>
         </div>
 
         <div className="card__footer">
@@ -55,7 +62,9 @@ export function RecipeCard({ recipe, onToggleFavorite, canFavorite }: Props) {
               {recipe.ratingCount > 0 ? `${recipe.ratingAvg.toFixed(1)} (${recipe.ratingCount})` : 'нет оценок'}
             </span>
           </span>
-          <span className="muted">♥ {recipe.favoritesCount}</span>
+          <span className="muted card__likes" title="В избранном">
+            <Icon name="heart" size={14} /> {recipe.favoritesCount}
+          </span>
         </div>
 
         <div className="card__author muted">Автор: {recipe.author.name}</div>
