@@ -94,6 +94,7 @@ function RecipeView({ recipe, reviews, setRecipe, refresh }: ViewProps) {
   const [ownerError, setOwnerError] = useState<string | null>(null);
 
   const [ledeOpen, setLedeOpen] = useState(false);
+  const [poppedIng, setPoppedIng] = useState<number | null>(null);
   const [ledeOverflow, setLedeOverflow] = useState(false);
   const ledeRef = useRef<HTMLParagraphElement>(null);
 
@@ -347,9 +348,12 @@ function RecipeView({ recipe, reviews, setRecipe, refresh }: ViewProps) {
                   <label className={checked ? 'ings__row is-checked' : 'ings__row'}>
                     <input
                       type="checkbox"
-                      className="ings__check"
+                      className={poppedIng === index ? 'ings__check is-popping' : 'ings__check'}
                       checked={checked}
-                      onChange={() => session.toggleChecked(index)}
+                      onChange={() => {
+                        setPoppedIng(index);
+                        session.toggleChecked(index);
+                      }}
                     />
                     <span className="ings__name">{ingredient.name}</span>
                     <span key={hot ? session.flash : 'static'} className={hot ? 'ings__amt num is-hot' : 'ings__amt num'}>

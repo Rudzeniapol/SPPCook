@@ -121,44 +121,19 @@ export function EmptyState({
 
 const STAR_SIZES = { sm: 15, md: 18, lg: 26 };
 
-export function StarRating({
-  value,
-  onChange,
-  size = 'md',
-}: {
-  value: number;
-  onChange?: (value: number) => void;
-  size?: 'sm' | 'md' | 'lg';
-}) {
+export function StarRating({ value, size = 'md' }: { value: number; size?: 'sm' | 'md' | 'lg' }) {
   const stars = [1, 2, 3, 4, 5];
-  if (!onChange) {
-    return (
-      <span
-        className={`stars stars--${size}`}
-        role="img"
-        aria-label={value ? `Оценка ${String(value).replace('.', ',')} из 5` : 'Нет оценок'}
-        title={value ? `${value} из 5` : 'Нет оценок'}
-      >
-        {stars.map((star) => (
-          <span key={star} className={star <= Math.round(value) ? 'star star--on' : 'star'}>
-            <Icon name="star" size={STAR_SIZES[size]} />
-          </span>
-        ))}
-      </span>
-    );
-  }
   return (
-    <span className={`stars stars--${size}`}>
+    <span
+      className="stars"
+      role="img"
+      aria-label={value ? `Оценка ${String(value).replace('.', ',')} из 5` : 'Нет оценок'}
+      title={value ? `${value} из 5` : 'Нет оценок'}
+    >
       {stars.map((star) => (
-        <button
-          key={star}
-          type="button"
-          className={star <= value ? 'star star--on star--button' : 'star star--button'}
-          onClick={() => onChange(star)}
-          aria-label={`Оценка ${star} из 5`}
-        >
+        <span key={star} className={star <= Math.round(value) ? 'star star--on' : 'star'}>
           <Icon name="star" size={STAR_SIZES[size]} />
-        </button>
+        </span>
       ))}
     </span>
   );

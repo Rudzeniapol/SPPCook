@@ -30,7 +30,7 @@ function energyShares(data: RecipeNutrition) {
 
 function Source() {
   return (
-    <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
+    <a className="nutrition__src" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
       Open Food Facts
     </a>
   );
