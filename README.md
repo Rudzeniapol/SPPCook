@@ -71,7 +71,7 @@ cd SPPCook
 
 ```bash
 docker compose --profile full up -d --build
-docker compose exec api npx tsx prisma/seed.ts
+docker compose exec api npm run seed:prod
 ```
 
 Первая команда собирает и запускает базу, API и клиент. Миграции применяются автоматически
