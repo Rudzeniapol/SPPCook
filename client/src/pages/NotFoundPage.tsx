@@ -1,13 +1,11 @@
-import { Link } from 'react-router-dom';
+import { NotFoundView } from '../components/NotFoundView';
 
 export function NotFoundPage() {
   return (
-    <div className="state state--empty">
-      <strong>Страница не найдена</strong>
-      <p className="muted">Возможно, рецепт удалён или ссылка неверна.</p>
-      <Link to="/" className="btn btn--primary">
-        На главную
-      </Link>
-    </div>
+    <NotFoundView
+      title="Страница не найдена"
+      text="Возможно, ссылка устарела или рецепт удалён."
+      centre={<span className="notfound__num num">404</span>}
+    />
   );
 }

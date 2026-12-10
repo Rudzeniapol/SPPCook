@@ -14,11 +14,11 @@ createRoot(container).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <NotificationsProvider>
-          <ToastProvider>
+        <ToastProvider>
+          <NotificationsProvider>
             <App />
-          </ToastProvider>
-        </NotificationsProvider>
+          </NotificationsProvider>
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

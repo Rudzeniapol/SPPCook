@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { RecipeListItem } from '../api/types';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { EmptyState, ErrorBox } from './Common';
 import { Dial } from './Dial';
+import type { IconName } from './Icon';
 import { RecipeCard } from './RecipeCard';
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   onToggleFavorite: (recipe: RecipeListItem) => void;
   emptyTitle: string;
   emptyHint?: string;
+  emptyIcon?: IconName;
+  emptyAction?: ReactNode;
   busy?: boolean;
   onRetry?: () => void;
 }
@@ -44,6 +47,8 @@ export function RecipeGrid({
   onToggleFavorite,
   emptyTitle,
   emptyHint,
+  emptyIcon,
+  emptyAction,
   busy,
   onRetry,
 }: Props) {
@@ -67,35 +72,19 @@ export function RecipeGrid({
     );
   }
   if (error && !items) {
-    return (
-      <div className="errline">
-        <ErrorBox message={error} />
-        {onRetry && (
-          <button type="button" className="btn" onClick={onRetry}>
-            Повторить
-          </button>
-        )}
-      </div>
-    );
+    return <ErrorBox message={error} onRetry={onRetry} />;
   }
   if (!items || items.length === 0) {
     return (
-      <EmptyState title={emptyTitle}>{emptyHint && <p className="muted">{emptyHint}</p>}</EmptyState>
+      <EmptyState title={emptyTitle} icon={emptyIcon} action={emptyAction}>
+        {emptyHint && <p>{emptyHint}</p>}
+      </EmptyState>
     );
   }
 
   return (
     <>
-      {error && (
-        <div className="errline">
-          <ErrorBox message={error} />
-          {onRetry && (
-            <button type="button" className="btn" onClick={onRetry}>
-              Повторить
-            </button>
-          )}
-        </div>
-      )}
+      {error && <ErrorBox message={error} onRetry={onRetry} />}
       <div className="grid" aria-busy={busy || undefined}>
         {items.map((recipe, i) => (
           <RecipeCard

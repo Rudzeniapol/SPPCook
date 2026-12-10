@@ -102,8 +102,9 @@ export function Layout() {
       </main>
 
       <footer className="footer">
-        <div className="container">
-          RecipeHub — курсовой проект: веб-приложение для поиска и создания кулинарных рецептов
+        <div className="container footer__inner">
+          <span>RecipeHub — курсовой проект: поиск и создание рецептов</span>
+          <span>Пищевая ценность — по данным Open Food Facts</span>
         </div>
       </footer>
 
