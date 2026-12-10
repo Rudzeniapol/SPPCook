@@ -1,73 +1,77 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { RecipeListItem } from '../api/types';
-import { DIFFICULTY_LABELS, StarRating } from './Common';
+import type { Difficulty, RecipeListItem } from '../api/types';
+import { DIFFICULTY_LABELS, plural } from './Common';
+import { Dial } from './Dial';
+import { Flames } from './Flames';
 import { Icon } from './Icon';
 
 interface Props {
   recipe: RecipeListItem;
   onToggleFavorite?: (recipe: RecipeListItem) => void;
   canFavorite: boolean;
+  index?: number;
 }
 
-export function RecipeCard({ recipe, onToggleFavorite, canFavorite }: Props) {
+const LEVELS: Record<Difficulty, 1 | 2 | 3> = { EASY: 1, MEDIUM: 2, HARD: 3 };
+
+export function RecipeCard({ recipe, onToggleFavorite, canFavorite, index }: Props) {
+  const [popping, setPopping] = useState(false);
+  const rated = recipe.ratingCount > 0;
+  const author = recipe.author.name.trim().split(/\s+/)[0] ?? '';
+  const style = index === undefined ? undefined : ({ '--i': index } as React.CSSProperties);
+
   return (
-    <article className="card">
-      <Link to={`/recipes/${recipe.id}`} className="card__image-link">
-        {recipe.imageUrl ? (
-          <img className="card__image" src={recipe.imageUrl} alt={recipe.title} loading="lazy" />
-        ) : (
-          <div className="card__image card__image--placeholder" aria-hidden="true">
-            <Icon name="book" size={40} />
-          </div>
-        )}
-      </Link>
-
-      <div className="card__body">
-        <div className="card__top">
-          {recipe.category && <span className="chip chip--category">{recipe.category.name}</span>}
-          {canFavorite && (
-            <button
-              type="button"
-              className={recipe.isFavorite ? 'fav fav--on' : 'fav'}
-              onClick={() => onToggleFavorite?.(recipe)}
-              aria-pressed={recipe.isFavorite}
-              title={recipe.isFavorite ? 'Убрать из избранного' : 'В избранное'}
-            >
-              <Icon name="heart" size={20} filled={recipe.isFavorite} />
-            </button>
-          )}
+    <article className={index === undefined ? 'card' : 'card card--rise'} style={style}>
+      {recipe.imageUrl ? (
+        <div className="card__pic">
+          <img src={recipe.imageUrl} alt="" width={96} height={96} loading="lazy" />
+          <span className="card__badge num">
+            <Icon name="clock" size={12} />
+            {recipe.cookingMinutes} мин
+          </span>
         </div>
+      ) : (
+        <Dial minutes={recipe.cookingMinutes} label="мин" />
+      )}
 
+      <div className="card__main">
+        <div className="card__cat">
+          <span className="card__catname">{recipe.category?.name}</span>
+          <span className="card__diff">
+            <Flames level={LEVELS[recipe.difficulty]} />
+            <span className="sr">Сложность: {DIFFICULTY_LABELS[recipe.difficulty]}</span>
+          </span>
+        </div>
         <h3 className="card__title">
           <Link to={`/recipes/${recipe.id}`}>{recipe.title}</Link>
         </h3>
-        <p className="card__text">{recipe.description}</p>
+        <p className="card__desc">{recipe.description}</p>
+      </div>
 
-        <div className="card__meta">
-          <span title="Время приготовления">
-            <Icon name="clock" size={14} /> {recipe.cookingMinutes} мин
-          </span>
-          <span title="Порций">
-            <Icon name="servings" size={14} /> {recipe.servings}
-          </span>
-          <span title="Сложность">
-            <Icon name="flame" size={14} /> {DIFFICULTY_LABELS[recipe.difficulty]}
-          </span>
-        </div>
-
-        <div className="card__footer">
-          <span className="card__rating">
-            <StarRating value={recipe.ratingAvg} size="sm" />
-            <span className="muted">
-              {recipe.ratingCount > 0 ? `${recipe.ratingAvg.toFixed(1)} (${recipe.ratingCount})` : 'нет оценок'}
-            </span>
-          </span>
-          <span className="muted card__likes" title="В избранном">
-            <Icon name="heart" size={14} /> {recipe.favoritesCount}
-          </span>
-        </div>
-
-        <div className="card__author muted">Автор: {recipe.author.name}</div>
+      <div className="card__foot">
+        <span className={rated ? 'card__rate' : 'card__rate card__rate--none'}>
+          <Icon name="star" size={15} filled={rated} />
+          {rated ? <span className="num">{recipe.ratingAvg.toFixed(1).replace('.', ',')}</span> : 'нет оценок'}
+        </span>
+        <span className="card__who">
+          {recipe.servings} {plural(recipe.servings, 'порция', 'порции', 'порций')}, {author}
+        </span>
+        {canFavorite && (
+          <button
+            type="button"
+            className={popping ? 'fav pop' : 'fav'}
+            onClick={() => {
+              setPopping(true);
+              onToggleFavorite?.(recipe);
+            }}
+            onAnimationEnd={() => setPopping(false)}
+            aria-pressed={recipe.isFavorite}
+            aria-label={recipe.isFavorite ? 'Убрать из избранного' : 'В избранное'}
+          >
+            <Icon name="heart" size={20} filled={recipe.isFavorite} />
+          </button>
+        )}
       </div>
     </article>
   );

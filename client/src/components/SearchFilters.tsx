@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { CategoryWithCount, Difficulty, SearchParams, TagWithCount } from '../api/types';
+import { plural } from './Common';
+import { Flames } from './Flames';
+import { Icon } from './Icon';
+import { TokenInput } from './TokenInput';
 
-interface Props {
-  value: SearchParams;
-  categories: CategoryWithCount[];
-  tags: TagWithCount[];
-  onChange: (patch: Partial<SearchParams>) => void;
-  onReset: () => void;
-}
+type Patch = (patch: Partial<SearchParams>) => void;
 
 export const SORTS: { value: NonNullable<SearchParams['sort']>; label: string }[] = [
   { value: 'newest', label: 'Сначала новые' },
@@ -17,176 +16,354 @@ export const SORTS: { value: NonNullable<SearchParams['sort']>; label: string }[
   { value: 'fastest', label: 'Быстрее приготовить' },
 ];
 
-const DIFFICULTIES: { value: Difficulty; label: string }[] = [
-  { value: 'EASY', label: 'Легко' },
-  { value: 'MEDIUM', label: 'Средне' },
-  { value: 'HARD', label: 'Сложно' },
+const DIFFICULTIES: { value: Difficulty; label: string; level: 1 | 2 | 3 }[] = [
+  { value: 'EASY', label: 'Легко', level: 1 },
+  { value: 'MEDIUM', label: 'Средне', level: 2 },
+  { value: 'HARD', label: 'Сложно', level: 3 },
 ];
 
-export function SearchFilters({ value, categories, tags, onChange, onReset }: Props) {
-  const [query, setQuery] = useState(value.q ?? '');
-  const [include, setInclude] = useState((value.includeIngredients ?? []).join(', '));
-  const [exclude, setExclude] = useState((value.excludeIngredients ?? []).join(', '));
+const RATINGS: { value: number; label: string; aria: string }[] = [
+  { value: 0, label: 'любая оценка', aria: 'Любая оценка' },
+  { value: 3, label: 'от 3', aria: 'Оценка от 3' },
+  { value: 4, label: 'от 4', aria: 'Оценка от 4' },
+  { value: 5, label: '5', aria: 'Оценка 5' },
+];
 
-  useEffect(() => setQuery(value.q ?? ''), [value.q]);
-  useEffect(() => setInclude((value.includeIngredients ?? []).join(', ')), [value.includeIngredients]);
-  useEffect(() => setExclude((value.excludeIngredients ?? []).join(', ')), [value.excludeIngredients]);
+const CHIP_LIMIT = 8;
+
+interface ChipItem {
+  key: string;
+  label: string;
+  count?: number;
+  pressed: boolean;
+  onClick: () => void;
+}
+
+function ChipList({
+  items,
+  label,
+  lead,
+  check = false,
+  extra,
+}: {
+  items: ChipItem[];
+  label: string;
+  lead?: ChipItem;
+  check?: boolean;
+  extra?: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? items : items.filter((item, i) => i < CHIP_LIMIT || item.pressed);
+  const hidden = items.length - visible.length;
+
+  const chip = (item: ChipItem) => (
+    <button
+      key={item.key}
+      type="button"
+      className="chip"
+      aria-pressed={item.pressed}
+      onClick={item.onClick}
+    >
+      {check && item.pressed && <Icon name="check" size={14} />}
+      <span className="chip__t">{item.label}</span>
+      {item.count !== undefined && <span className="num">{item.count}</span>}
+    </button>
+  );
+
+  return (
+    <div className="chips" role="group" aria-label={label}>
+      {lead && chip(lead)}
+      {visible.map(chip)}
+      {hidden > 0 && (
+        <button type="button" className="chip" aria-expanded={false} onClick={() => setExpanded(true)}>
+          Ещё {hidden}
+          <Icon name="chevron-down" size={14} />
+        </button>
+      )}
+      {extra}
+    </div>
+  );
+}
+
+function DifficultySeg({ value, onChange, full = false }: { value: Difficulty | undefined; onChange: Patch; full?: boolean }) {
+  return (
+    <div className={full ? 'seg seg--full' : 'seg'} role="group" aria-label="Сложность">
+      {DIFFICULTIES.map((d) => (
+        <button
+          key={d.value}
+          type="button"
+          aria-pressed={value === d.value}
+          onClick={() => onChange({ difficulty: value === d.value ? undefined : d.value })}
+        >
+          <Flames level={d.level} />
+          {d.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function RatingSeg({ value, onChange, full = false }: { value: number | undefined; onChange: Patch; full?: boolean }) {
+  const current = value ?? 0;
+  return (
+    <div className={full ? 'seg seg--full' : 'seg'} role="group" aria-label="Оценка">
+      {RATINGS.map((r) => (
+        <button
+          key={r.value}
+          type="button"
+          aria-label={r.aria}
+          aria-pressed={current === r.value}
+          onClick={() => onChange({ minRating: r.value > 0 ? r.value : undefined })}
+        >
+          {r.label}
+          {r.value > 0 && <Icon name="star" filled size={14} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function sortedByCount<T extends { recipesCount: number }>(items: T[]): T[] {
+  return [...items].sort((a, b) => b.recipesCount - a.recipesCount);
+}
+
+interface GroupsProps {
+  value: SearchParams;
+  categories: CategoryWithCount[];
+  tags: TagWithCount[];
+  onChange: Patch;
+}
+
+function categoryItems({ value, categories, onChange }: GroupsProps): ChipItem[] {
+  return sortedByCount(categories).map((c) => ({
+    key: c.id,
+    label: c.name,
+    count: c.recipesCount,
+    pressed: value.categoryId === c.id,
+    onClick: () => onChange({ categoryId: value.categoryId === c.id ? undefined : c.id }),
+  }));
+}
+
+function tagItems({ value, tags, onChange }: GroupsProps): ChipItem[] {
+  const selected = value.tags ?? [];
+  return sortedByCount(tags).map((t) => ({
+    key: t.id,
+    label: `#${t.name}`,
+    count: t.recipesCount,
+    pressed: selected.includes(t.slug),
+    onClick: () => {
+      const next = selected.includes(t.slug) ? selected.filter((s) => s !== t.slug) : [...selected, t.slug];
+      onChange({ tags: next.length > 0 ? next : undefined });
+    },
+  }));
+}
+
+function allCategories({ value, onChange }: GroupsProps): ChipItem {
+  return {
+    key: 'all',
+    label: 'Все категории',
+    pressed: !value.categoryId,
+    onClick: () => onChange({ categoryId: undefined }),
+  };
+}
+
+export function SearchField({ value, onChange }: { value: string | undefined; onChange: Patch }) {
+  const [query, setQuery] = useState(value ?? '');
+
+  useEffect(() => setQuery(value ?? ''), [value]);
 
   useEffect(() => {
     const id = setTimeout(() => {
       const next = query.trim();
-      if (next !== (value.q ?? '')) onChange({ q: next || undefined });
+      if (next !== (value ?? '')) onChange({ q: next || undefined });
     }, 350);
     return () => clearTimeout(id);
-  }, [query, value.q, onChange]);
-
-  function parseList(input: string): string[] | undefined {
-    const list = input.split(',').map((s) => s.trim()).filter(Boolean);
-    return list.length > 0 ? list : undefined;
-  }
-
-  function toggleTag(slug: string) {
-    const current = value.tags ?? [];
-    const next = current.includes(slug)
-      ? current.filter((t) => t !== slug)
-      : [...current, slug];
-    onChange({ tags: next.length > 0 ? next : undefined });
-  }
+  }, [query, value, onChange]);
 
   return (
-    <aside className="filters">
-      <div className="field">
-        <label htmlFor="f-q">Поиск</label>
-        <input
-          id="f-q"
-          type="search"
-          placeholder="Название, описание или ингредиент"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
+    <label className="search">
+      <Icon name="search" size={26} />
+      <input
+        type="search"
+        placeholder="Блюдо или продукт"
+        aria-label="Блюдо или продукт"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+    </label>
+  );
+}
 
-      <div className="field">
-        <label htmlFor="f-cat">Категория</label>
-        <select
-          id="f-cat"
-          value={value.categoryId ?? ''}
-          onChange={(e) => onChange({ categoryId: e.target.value || undefined })}
-        >
-          <option value="">Все категории</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c.recipesCount})
-            </option>
-          ))}
-        </select>
-      </div>
+export function HeroFilters(props: GroupsProps) {
+  const { value, categories, tags, onChange } = props;
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const selectedTags = value.tags?.length ?? 0;
 
-      <div className="field">
-        <label htmlFor="f-diff">Сложность</label>
-        <select
-          id="f-diff"
-          value={value.difficulty ?? ''}
-          onChange={(e) => onChange({ difficulty: (e.target.value || undefined) as Difficulty | undefined })}
-        >
-          <option value="">Любая</option>
-          {DIFFICULTIES.map((d) => (
-            <option key={d.value} value={d.value}>
-              {d.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="field">
-        <label htmlFor="f-time">
-          Максимум времени: {value.maxMinutes ? `${value.maxMinutes} мин` : 'без ограничений'}
-        </label>
-        <input
-          id="f-time"
-          type="range"
-          min={10}
-          max={180}
-          step={10}
-          value={value.maxMinutes ?? 180}
-          onChange={(e) => {
-            const minutes = Number(e.target.value);
-            onChange({ maxMinutes: minutes >= 180 ? undefined : minutes });
-          }}
-        />
-      </div>
-
-      <div className="field">
-        <label htmlFor="f-rating">
-          Минимальный рейтинг: {value.minRating ? `от ${value.minRating}` : 'любой'}
-        </label>
-        <input
-          id="f-rating"
-          type="range"
-          min={0}
-          max={5}
-          step={1}
-          value={value.minRating ?? 0}
-          onChange={(e) => {
-            const rating = Number(e.target.value);
-            onChange({ minRating: rating > 0 ? rating : undefined });
-          }}
-        />
-      </div>
-
-      <div className="field">
-        <label htmlFor="f-inc">Обязательные ингредиенты</label>
-        <input
-          id="f-inc"
-          type="text"
-          placeholder="творог, яйцо"
-          value={include}
-          onChange={(e) => setInclude(e.target.value)}
-          onBlur={(e) => onChange({ includeIngredients: parseList(e.currentTarget.value) })}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') onChange({ includeIngredients: parseList(e.currentTarget.value) });
-          }}
-        />
-        <small className="muted">Через запятую. Рецепт должен содержать все.</small>
-      </div>
-
-      <div className="field">
-        <label htmlFor="f-exc">Исключить ингредиенты</label>
-        <input
-          id="f-exc"
-          type="text"
-          placeholder="сахар, грибы"
-          value={exclude}
-          onChange={(e) => setExclude(e.target.value)}
-          onBlur={(e) => onChange({ excludeIngredients: parseList(e.currentTarget.value) })}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') onChange({ excludeIngredients: parseList(e.currentTarget.value) });
-          }}
-        />
-        <small className="muted">Через запятую. Ни одного из них в рецепте не будет.</small>
-      </div>
-
-      {tags.length > 0 && (
-        <div className="field">
-          <span className="field__label">Теги</span>
-          <div className="tag-cloud">
-            {tags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                className={(value.tags ?? []).includes(tag.slug) ? 'chip chip--active' : 'chip'}
-                onClick={() => toggleTag(tag.slug)}
-              >
-                {tag.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <button type="button" className="btn btn--ghost btn--block" onClick={onReset}>
-        Сбросить фильтры
+  const toggle =
+    tags.length > 0 ? (
+      <button
+        key="tags-toggle"
+        type="button"
+        className="chip"
+        aria-expanded={tagsOpen}
+        onClick={() => setTagsOpen((open) => !open)}
+      >
+        Теги{selectedTags > 0 ? ` (${selectedTags})` : ''}
       </button>
-    </aside>
+    ) : null;
+
+  return (
+    <>
+      <div className="hero__segs">
+        <DifficultySeg value={value.difficulty} onChange={onChange} />
+        <RatingSeg value={value.minRating} onChange={onChange} />
+      </div>
+      {(categories.length > 0 || toggle) && (
+        <ChipList
+          label="Категории"
+          lead={categories.length > 0 ? allCategories(props) : undefined}
+          items={categoryItems(props)}
+          extra={toggle}
+        />
+      )}
+      {tagsOpen && tags.length > 0 && <ChipList label="Теги" items={tagItems(props)} />}
+    </>
+  );
+}
+
+function Section({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="sec">
+      <span className="sec__l">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+interface SheetProps extends GroupsProps {
+  total: number | undefined;
+  canReset: boolean;
+  onReset: () => void;
+  onClose: () => void;
+  returnFocus: RefObject<HTMLElement | null>;
+}
+
+export function FilterSheet(props: SheetProps) {
+  const { value, onChange, total, canReset, onReset, onClose, returnFocus } = props;
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    const previous = html.style.overflow;
+    html.style.overflow = 'hidden';
+    const opener = returnFocus.current;
+    closeRef.current?.focus();
+    return () => {
+      html.style.overflow = previous;
+      opener?.focus({ preventScroll: true });
+    };
+  }, [returnFocus]);
+
+  const onKeyDown = (e: globalThis.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const nodes = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    if (nodes.length === 0) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (!first || !last) return;
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !dialogRef.current?.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !dialogRef.current?.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  const keyHandler = useRef(onKeyDown);
+  useEffect(() => {
+    keyHandler.current = onKeyDown;
+  });
+  useEffect(() => {
+    const handle = (e: globalThis.KeyboardEvent) => keyHandler.current(e);
+    document.addEventListener('keydown', handle);
+    return () => document.removeEventListener('keydown', handle);
+  }, []);
+
+  const showLabel =
+    total === undefined
+      ? 'Показать рецепты'
+      : total === 0
+        ? 'Ничего не найдено'
+        : `Показать ${total} ${plural(total, 'рецепт', 'рецепта', 'рецептов')}`;
+
+  return (
+    <div
+      className="sheet-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+      >
+        <span className="sheet__grip" aria-hidden="true" />
+        <div className="sheet__head">
+          <h2 id={titleId}>Фильтры</h2>
+          {canReset && (
+            <button type="button" className="btn btn--text" onClick={onReset}>
+              Сбросить
+            </button>
+          )}
+          <button ref={closeRef} type="button" className="ibtn" aria-label="Закрыть" onClick={onClose}>
+            <Icon name="x" size={22} />
+          </button>
+        </div>
+        <div className="sheet__body">
+          <TokenInput
+            label="Без этого"
+            variant="exc"
+            placeholder="сахар…"
+            value={value.excludeIngredients}
+            onChange={(list) => onChange({ excludeIngredients: list })}
+          />
+          <Section label="Сложность">
+            <DifficultySeg full value={value.difficulty} onChange={onChange} />
+          </Section>
+          <Section label="Оценка">
+            <RatingSeg full value={value.minRating} onChange={onChange} />
+          </Section>
+          {props.categories.length > 0 && (
+            <Section label="Категория">
+              <ChipList label="Категория" check lead={allCategories(props)} items={categoryItems(props)} />
+            </Section>
+          )}
+          {props.tags.length > 0 && (
+            <Section label="Теги">
+              <ChipList label="Теги" check items={tagItems(props)} />
+            </Section>
+          )}
+        </div>
+        <div className="sheet__foot">
+          <button type="button" className="btn btn--ember btn--lg btn--block" onClick={onClose}>
+            {showLabel}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

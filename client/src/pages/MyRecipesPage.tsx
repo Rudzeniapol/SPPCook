@@ -14,7 +14,7 @@ export function MyRecipesPage() {
     () => ({ authorId: user?.id, page, limit: 12, sort: 'newest' }),
     [user?.id, page],
   );
-  const { data, loading, error, toggleFavorite } = useRecipeList(
+  const { data, loading, error, reload, toggleFavorite } = useRecipeList(
     api.searchRecipes,
     params,
     Boolean(user?.id),
@@ -33,6 +33,8 @@ export function MyRecipesPage() {
         items={data?.items}
         loading={loading}
         error={error}
+        busy={loading && !!data}
+        onRetry={() => void reload()}
         canFavorite
         onToggleFavorite={toggleFavorite}
         emptyTitle="Вы ещё не публиковали рецепты"
